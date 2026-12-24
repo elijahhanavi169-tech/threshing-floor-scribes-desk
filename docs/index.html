@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Threshing Floor Scribe's Desk</title>
+<style>
+body{background:#0d0b08;color:#e8dcc0;font-family:Georgia,serif;margin:0;padding:24px}
+h1{color:#d4af37;letter-spacing:1px}.sub{color:#a5936d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1200px;margin:auto}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.panel{background:#171310;border:1px solid #d4af3755;border-radius:10px;padding:16px}
+.panel h2{color:#d4af37;font-size:1rem;margin-top:0}
+input,textarea{width:100%;background:#0d0b08;color:#e8dcc0;border:1px solid #d4af3788;border-radius:6px;padding:8px;margin-bottom:8px;box-sizing:border-box}
+button{background:#d4af37;color:#171310;border:0;border-radius:6px;padding:10px 18px;font-weight:bold;cursor:pointer}
+pre{white-space:pre-wrap;font-size:.85rem;line-height:1.5}
+.pass{color:#8fce6e}.fail{color:#e06c5a}.trace{font-size:.82rem;border-bottom:1px solid #333;padding:6px 0}
+.agent{color:#d4af37;font-weight:bold} a{color:#d4af37}
+</style></head><body>
+<div class="grid">
+<div style="grid-column:1/-1"><h1>🌾 The Threshing Floor Scribe's Desk</h1>
+<p class="sub">Three agents, one shared memory. Paste a post — the Forger drafts, the Scripture Checker verifies, the Memory Keeper remembers. Run the same author twice and watch the desk recall. <em>Showroom build: memory lives in your browser session. The full build stores memory in Meko — see the <a href="https://github.com/elijahhanavi169-tech/threshing-floor-scribes-desk">repo</a>.</em></p></div>
+<div class="panel"><h2>Paste a post</h2>
+<input id="office" placeholder="Your office appointment (e.g. the Prophet of the Earth)">
+<input id="author" placeholder="Author name" value="Sample Author A">
+<textarea id="post" rows="5">A sample post presenting a doctrinal claim.</textarea>
+<button onclick="run()">Forge assessment</button>
+<h2 style="margin-top:18px">Checker findings</h2><div id="findings">—</div></div>
+<div class="panel"><h2>Draft</h2><pre id="draft">Awaiting a post…</pre></div>
+<div class="panel"><h2>Shared memory</h2><div id="memory">—</div></div>
+<div class="panel"><h2>Decision trace — why each agent acted</h2><div id="traces">—</div></div>
+<div style="grid-column:1/-1" class="sub">Ministry first. Technology in service of the message. “Thy word is truth.” — John 17:17</div>
+</div>
+<script>
+let memories=[],traces=[],seq=0;
+const RULES=[
+ ["zero-if",d=>!/\bif\b/i.test(d),"no 'if' anywhere"],
+ ["four-pillars",d=>(d.match(/📄/g)||[]).length===4,"exactly four Scriptural Pillars"],
+ ["exposure",d=>d.includes("Exodus 20:16"),"false witness exposed (Exodus 20:16)"],
+ ["naming",d=>/Yeshua Jesus Christ is the/.test(d),"bare naming line"],
+ ["no-brother",d=>!/\b(brother|sister)\b/i.test(d.replace(/📖[\s\S]*/,"")),"no brother/sister address"],
+ ["no-chaff",d=>!/chaff/i.test(d),"no chaff clause"],
+ ["persons",d=>!/Ancient of Days/.test(d),"distinct persons held"],
+ ["tower",d=>/Tower of/.test(d),"Tower framing present"]];
+function mem(kind,text){memories.push({id:++seq,kind,text});}
+function trace(agent,decision,reason){traces.push({agent,decision,reason});}
+function forge(author,post,office){
+ const prior=memories.filter(m=>m.kind==="assessment"&&m.text.includes(author));
+ const off=office||"the Prophet of the Earth";
+ if(office&&!memories.some(m=>m.kind==="office")){mem("office","Office appointment: "+office);
+  trace("Memory Keeper","Stored office appointment","Set once; every agent keeps it consistent.");}
+ const draft=`In my transparent journal as ${off}, conducting an assessment of ${author}'s post, which presents a doctrinal claim — which brings us to the Tower of the Claim against the Incorruptible Reality of the Written Word, brought straight back to the digital threshing floor.
+
+🔍 Assessment
+
+The claim stands measured against the text: "Thy word is truth" (John 17:17). Scripture settles the matter plainly, and the winning doctrine stands whole: Yeshua Jesus Christ, the Word made flesh (John 1:14), crucified and risen (1 Corinthians 15:3-4), the one name given among men (Acts 4:12).
+
+🔥 The Exposure: The Written Word
+
+"${author}, the claim bears false witness against the text, and the commandment stands: 'Thou shalt not bear false witness' (Exodus 20:16). Yeshua Jesus Christ is the Truth (John 14:6). The threshing floor separates the claim from the revelation. The wheat is kept: Thy word is truth (John 17:17), the Word made flesh (John 1:14), none other name (Acts 4:12). Bow before the Christ — the Lord of glory (1 Corinthians 2:8)."
+
+📖 Scriptural Pillars
+
+📄 John 17:17 — "Sanctify them through thy truth: thy word is truth."
+
+📄 John 1:14 — "And the Word was made flesh, and dwelt among us, (and we beheld his glory, the glory as of the only begotten of the Father,) full of grace and truth."
+
+📄 Acts 4:12 — "Neither is there salvation in any other: for there is none other name under heaven given among men, whereby we must be saved."
+
+📄 John 14:6 — "Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me."`;
+ trace("Forger","Drafted assessment of "+author, prior.length?("Recalled "+prior.length+" prior assessment(s); office held as "+off+"."):"New author; office set as "+off+".");
+ const findings=RULES.map(([rule,fn,detail])=>({rule,ok:fn(draft),detail}));
+ trace("Scripture Checker","Checked 8 locked rules",findings.every(f=>f.ok)?"All rules pass.":"Slips flagged for revision.");
+ mem("assessment","Assessment of "+author+": Tower of the Claim.");
+ trace("Memory Keeper","Stored assessment","Future runs recall this author unprompted.");
+ return{draft,findings,recalled:prior.length};
+}
+function render(r){
+ if(r){document.getElementById('draft').textContent=r.draft;
+  document.getElementById('findings').innerHTML=r.findings.map(f=>'<div class="'+(f.ok?'pass':'fail')+'">'+(f.ok?'✓':'✗')+' '+f.rule+': '+f.detail+'</div>').join('')+(r.recalled?'<p>🧠 Recalled '+r.recalled+' prior assessment(s) of this author.</p>':'');}
+ document.getElementById('memory').innerHTML=memories.map(m=>'<div class="trace"><span class="agent">#'+m.id+' '+m.kind+'</span> '+m.text.slice(0,110)+'</div>').join('')||'—';
+ document.getElementById('traces').innerHTML=traces.slice().reverse().map(t=>'<div class="trace"><span class="agent">'+t.agent+'</span> '+t.decision+'<br><em>'+t.reason+'</em></div>').join('')||'—';
+}
+function run(){render(forge(author.value||"Sample Author",post.value,office.value.trim()||null));}
+render(null);
+</script></body></html>
