@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>The Threshing Floor Scribe's Desk</title>
+<style>
+body{background:#0d0b08;color:#e8dcc0;font-family:Georgia,serif;margin:0;padding:24px}
+h1{color:#d4af37;letter-spacing:1px} .sub{color:#a5936d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1200px;margin:auto}
+.panel{background:#171310;border:1px solid #d4af3755;border-radius:10px;padding:16px}
+.panel h2{color:#d4af37;font-size:1rem;margin-top:0}
+input,textarea{width:100%;background:#0d0b08;color:#e8dcc0;border:1px solid #d4af3788;
+ border-radius:6px;padding:8px;margin-bottom:8px;box-sizing:border-box}
+button{background:#d4af37;color:#171310;border:0;border-radius:6px;padding:10px 18px;
+ font-weight:bold;cursor:pointer}
+pre{white-space:pre-wrap;font-size:.85rem;line-height:1.5}
+.pass{color:#8fce6e}.fail{color:#e06c5a}.trace{font-size:.82rem;border-bottom:1px solid #333;padding:6px 0}
+.agent{color:#d4af37;font-weight:bold}
+</style></head><body>
+<div class="grid">
+<div style="grid-column:1/-1"><h1>🌾 The Threshing Floor Scribe's Desk</h1>
+<p class="sub">Three agents, one shared memory. Paste a post — the Forger drafts,
+the Scripture Checker verifies, the Memory Keeper remembers. Run the same author
+twice and watch the desk recall. <span id="backend"></span></p></div>
+<div class="panel"><h2>Paste a post</h2>
+<input id="office" placeholder="Your office appointment (e.g. the Prophet of the Earth)">
+<input id="author" placeholder="Author name" value="Sample Author A">
+<textarea id="post" rows="5" placeholder="Post text...">A sample post presenting a doctrinal claim.</textarea>
+<button onclick="run()">Forge assessment</button>
+<h2 style="margin-top:18px">Checker findings</h2><div id="findings">—</div></div>
+<div class="panel"><h2>Draft</h2><pre id="draft">Awaiting a post…</pre></div>
+<div class="panel"><h2>Shared memory</h2><div id="memory">—</div></div>
+<div class="panel"><h2>Decision trace — why each agent acted</h2><div id="traces">—</div></div>
+</div>
+<script>
+function render(d){
+ document.getElementById('backend').textContent='(memory backend: '+d.backend+')';
+ if(d.draft) document.getElementById('draft').textContent=d.draft;
+ if(d.verdict) document.getElementById('findings').innerHTML=
+   d.verdict.findings.map(f=>'<div class="'+(f.ok?'pass':'fail')+'">'+
+   (f.ok?'✓':'✗')+' '+f.rule+': '+f.detail+'</div>').join('')+
+   (d.recalled?'<p>🧠 Recalled '+d.recalled+' prior assessment(s) of this author.</p>':'');
+ document.getElementById('memory').innerHTML=d.memories.map(m=>
+   '<div class="trace"><span class="agent">#'+m.id+' '+m.kind+'</span> '+m.text.slice(0,110)+'</div>').join('');
+ document.getElementById('traces').innerHTML=d.traces.slice().reverse().map(t=>
+   '<div class="trace"><span class="agent">'+t.agent+'</span> '+t.decision+'<br><em>'+t.reason+'</em></div>').join('');
+}
+async function run(){
+ const r=await fetch('/api/forge',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({author:author.value,post:post.value,office:office.value||null})});
+ render(await r.json());
+}
+fetch('/api/state').then(r=>r.json()).then(render);
+</script></body></html>
