@@ -36,8 +36,8 @@ class Forger:
             draft, _result = draft_with_llm(author, post_text, office,
                                             history_count=len(history))
             return draft, history
-        except Exception:
-            pass  # model unreachable: template sample below
+        except Exception as e:
+            print(f"[Forger] LLM drafting failed, template fallback: {e!r}", flush=True)
         draft = f"""In my transparent journal as {office}, conducting an assessment of {author}'s post, which presents {topic} — which brings us to the Tower of the Claim Examined against the Incorruptible Reality of the Written Word, brought straight back to the digital threshing floor.{recall}
 
 🔍 Assessment
