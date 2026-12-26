@@ -1,6 +1,6 @@
 """Web UI: stdlib http server + single HTML page. Dark/gold.
 Run: python3 app.py  ->  http://localhost:8765"""
-import json
+import json, os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from memory import open_memory
@@ -42,5 +42,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
-    print("Scribe's Desk at http://localhost:8765")
-    HTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    port = int(os.environ.get("PORT", "8765"))
+    print(f"Scribe's Desk at http://0.0.0.0:{port}")
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
