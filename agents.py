@@ -8,8 +8,9 @@ what one agent learns, the others recall in later sessions.
 from checker import check_draft
 
 class Forger:
-    """Drafts an assessment. Stub generator for the demo; swap in any
-    LLM call here — the memory contract stays the same."""
+    """Drafts an assessment. Real drafting via Gemini (forger_llm);
+    falls back to the template sample when no model is reachable.
+    The memory contract stays the same either way."""
     name = "Forger"
     def __init__(self, memory): self.memory = memory
     def draft(self, author, post_text, topic="the claim in the post", office=None):
@@ -30,6 +31,13 @@ class Forger:
             "Author history recalled before drafting" if history
             else "First encounter with this author",
             refs=[h["id"] for h in history])
+        try:
+            from forger_llm import draft_with_llm
+            draft, _result = draft_with_llm(author, post_text, office,
+                                            history_count=len(history))
+            return draft, history
+        except Exception:
+            pass  # model unreachable: template sample below
         draft = f"""In my transparent journal as {office}, conducting an assessment of {author}'s post, which presents {topic} — which brings us to the Tower of the Claim Examined against the Incorruptible Reality of the Written Word, brought straight back to the digital threshing floor.{recall}
 
 🔍 Assessment
