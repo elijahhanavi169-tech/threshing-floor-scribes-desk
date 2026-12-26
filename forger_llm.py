@@ -37,7 +37,7 @@ def _call(prompt):
             "generationConfig": {"temperature": 0.7}}
     req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
-    key = os.environ.get("GEMINI_API_KEY")
+    key = (os.environ.get("GEMINI_API_KEY") or "").strip() or None
     if key:
         req.add_header("x-goog-api-key", key)
     else:
