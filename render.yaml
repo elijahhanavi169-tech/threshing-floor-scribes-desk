@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: threshing-floor-scribes-desk
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 app.py
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
