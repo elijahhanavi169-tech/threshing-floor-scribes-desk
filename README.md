@@ -5,12 +5,16 @@ Remember Everything** (Yugabyte / HackerEarth, deadline Jan 17, 2027).
 
 ## What it is
 
-Modeled on a real ministry workflow — 900+ scripture-based doctrine
+Modeled on a real ministry workflow — 944+ scripture-based doctrine
 assessments forged under locked rules — rebuilt as three agents that
 share a single memory layer:
 
-- **Forger** — drafts an assessment from a post, recalling the author's
-  history from shared memory before writing a word.
+- **Forger** — drafts a real assessment of the specific post with an
+  LLM (Gemini, free tier; `forger_llm.py`), fed the locked template,
+  the office appointment, and the author's history recalled from shared
+  memory before writing a word. Checker failures go back to the model
+  with the findings for one revision pass. Set `GEMINI_API_KEY` to run
+  it; without a key it falls back to a template sample.
 - **Scripture Checker** — verifies the draft against locked rules
   (zero standalone "if", exactly four KJV Pillars, Exodus 20:16 cited,
   bare naming line, no "brother" address, distinct persons) and returns
