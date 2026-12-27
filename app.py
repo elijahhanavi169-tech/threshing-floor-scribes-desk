@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/state":
             mem, backend = open_memory(); seed(mem)
             return self._json({"backend": backend,
-                               "memories": mem.all_memories(),
+                               "memories": [m for m in mem.all_memories() if m.get("kind") != "visit"],
                                "traces": mem.traces()})
         if self.path == "/api/visits":
             mem, backend = open_memory()
@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
         MemoryKeeper(mem).record(author, post, draft, verdict)
         self._json({"backend": backend, "draft": draft, "verdict": verdict,
                     "recalled": len(history),
-                    "memories": mem.all_memories(), "traces": mem.traces()})
+                    "memories": [m for m in mem.all_memories() if m.get("kind") != "visit"], "traces": mem.traces()})
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
