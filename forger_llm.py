@@ -5,7 +5,7 @@ context (office appointment, author history, locked rules), then
 drafts. The Checker measures the draft; failures go back to the
 model with the findings for one revision pass.
 """
-import json, os, sys, urllib.request, urllib.error
+import json, os, re, sys, urllib.request, urllib.error
 sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
 from checker import check_draft
 
@@ -83,8 +83,39 @@ Your borders, held of one mind, never flimsy:
 - Give sound doctrinal information and counsel freely, and honor the border: the seeking of the Lord belongs to the person. Point to Scripture and to prayer; never set anyone into strange directions, never claim revelation for them, never replace their own seeking.
 - Stay warm, plain, and steady. Answer the question asked, deep where depth is asked, simple where simple is asked."""
 
+_TOWERS = None
+def _towers():
+    global _TOWERS
+    if _TOWERS is None:
+        try:
+            import pathlib as _pl
+            _TOWERS = json.loads((_pl.Path(__file__).parent / "towers.json").read_text())
+        except Exception:
+            _TOWERS = []
+    return _TOWERS
+
+def _relevant_towers(question, k=3):
+    words = [w for w in re.findall(r"[a-z0-9]+", question.lower()) if len(w) > 3]
+    if not words: return []
+    scored = []
+    for tw in _towers():
+        hay = (tw["title"] + " " + tw["tags"] + " " + tw["s"]).lower()
+        score = sum(3 for w in words if w in hay)
+        body = tw["text"].lower()
+        score += sum(1 for w in words if w in body)
+        if score: scored.append((score, tw))
+    scored.sort(key=lambda x: -x[0])
+    return [tw for _, tw in scored[:k]]
+
 def counsel(question, office=None):
     prompt = COUNSEL
+    hits = _relevant_towers(question)
+    if hits:
+        prompt += ("\n\nResearched towers from the Tower Index stand behind this question. "
+                   "Answer from this research where it serves: cite towers by number, quote or "
+                   "summarize as fits, and point the asker to the Tower Index to read the tower itself.")
+        for tw in hits:
+            prompt += f"\n\n--- Tower #{tw['n']}: {tw['title']} [{tw['tags']}] ---\n{tw['text'][:3500]}"
     if office:
         prompt += f"\n\nThe person asking holds this office appointment: {office}. Honor it in your counsel."
     prompt += f"\n\nTheir question:\n\"\"\"\n{question}\n\"\"\""
