@@ -92,11 +92,24 @@ async function ask(){
  }catch(e){a.textContent='The oracle is unreachable just now. The Scriptures stand: "Thy word is truth" (John 17:17).';}
 }
 function listen(){
+ const a=document.getElementById('answer');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){document.getElementById('answer').textContent='Voice needs Chrome on Android — type your question instead.';return;}
- const rec=new SR(); rec.lang='en-US';
- rec.onresult=e=>{question.value=e.results[0][0].transcript; ask();};
- rec.start();
+ if(!SR){a.textContent='Voice needs Chrome on Android — type your question instead.';return;}
+ const rec=new SR(); rec.lang='en-US'; rec.interimResults=true;
+ a.textContent='Listening… speak now.';
+ rec.onresult=e=>{
+   let txt='';
+   for(const r of e.results) txt+=r[0].transcript;
+   question.value=txt;
+   if(e.results[e.results.length-1].isFinal) ask();
+ };
+ rec.onerror=e=>{
+   a.textContent = e.error==='not-allowed'
+     ? 'Microphone permission is off. Allow the microphone for this site in your browser settings, then tap again.'
+     : 'The microphone did not catch that. Tap and speak again, or type your question.';
+ };
+ rec.onend=()=>{ if(a.textContent==='Listening… speak now.') a.textContent=''; };
+ try{ rec.start(); }catch(err){ a.textContent='Tap the microphone again to speak.'; }
 }
 async function run(){
  const dr=document.getElementById('draft'); dr.textContent='Forging…';
