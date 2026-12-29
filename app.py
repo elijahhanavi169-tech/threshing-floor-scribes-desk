@@ -91,6 +91,14 @@ class Handler(BaseHTTPRequestHandler):
                      "device": device_of(self.headers.get("User-Agent"))}
             mem.add_memory("visit", json.dumps(visit), {"page": visit["page"]})
             return self._json({"ok": True})
+        if self.path == "/api/ask":
+            from forger_llm import counsel
+            try:
+                answer = counsel(str(data.get("question", ""))[:4000],
+                                 office=(data.get("office") or None))
+            except Exception as e:
+                answer = "The Counsel is unreachable just now. The Scriptures stand: \"Thy word is truth\" (John 17:17)."
+            return self._json({"answer": answer})
         mem, backend = open_memory(); seed(mem)
         author = data.get("author", "Sample Author").strip() or "Sample Author"
         post = data.get("post", "")
