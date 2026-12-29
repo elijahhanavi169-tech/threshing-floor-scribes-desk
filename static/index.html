@@ -19,6 +19,10 @@ pre{white-space:pre-wrap;font-size:.85rem;line-height:1.5}
 <p class="sub">Three agents, one shared memory. Paste a post — the Forger drafts,
 the Scripture Checker verifies, the Memory Keeper remembers. Run the same author
 twice and watch the desk recall. <span id="backend"></span></p></div>
+<div class="panel" style="grid-column:1/-1"><h2>Ask the Counsel — deep dives, sound doctrine, Scripture</h2>
+<textarea id="question" rows="3" placeholder="Ask anything doctrinal — a hard passage, the five-fold ministry, something somebody put forth..."></textarea>
+<button onclick="ask()">Ask</button>
+<pre id="answer" style="margin-top:14px"></pre></div>
 <div class="panel"><h2>Paste a post</h2>
 <input id="office" placeholder="Your office appointment (e.g. apostle, prophet, pastor, teacher, evangelist)">
 <input id="author" placeholder="Author name" value="Sample Author A">
@@ -46,6 +50,12 @@ async function run(){
  const r=await fetch('/api/forge',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({author:author.value,post:post.value,office:office.value||null})});
  render(await r.json());
+}
+async function ask(){
+ const a=document.getElementById('answer'); a.textContent='Searching the Scriptures…';
+ const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({question:question.value,office:office.value||null})});
+ const d=await r.json(); a.textContent=d.answer;
 }
 fetch('/api/state').then(r=>r.json()).then(render);
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
