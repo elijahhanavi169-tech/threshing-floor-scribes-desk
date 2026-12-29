@@ -72,11 +72,12 @@ class Handler(BaseHTTPRequestHandler):
                 "referrers": dict(Counter(v.get("referrer", "direct") for v in visits).most_common()),
                 "pages": dict(Counter(v.get("page", "?") for v in visits).most_common()),
                 "recent": visits[:50]})
-        if self.path in ("/manifest.webmanifest", "/sw.js", "/icon-512.png"):
+        if self.path in ("/manifest.webmanifest", "/sw.js", "/icon-512.png", "/room.webp"):
             f = Path(__file__).parent / "static" / self.path.lstrip("/")
             ctype = {"manifest.webmanifest": "application/manifest+json",
                      "sw.js": "text/javascript",
-                     "icon-512.png": "image/png"}[self.path.lstrip("/")]
+                     "icon-512.png": "image/png",
+                     "room.webp": "image/webp"}[self.path.lstrip("/")]
             return self._send(f.read_bytes(), ctype)
         if self.path == "/visits":
             return self._send(VISITS_PAGE, "text/html; charset=utf-8")
