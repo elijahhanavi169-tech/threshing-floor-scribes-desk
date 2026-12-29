@@ -44,8 +44,17 @@ def _call(prompt):
         from dynamic_credentials import add_surrogate_to_request
         add_surrogate_to_request(req, "custom.gemini",
                                  allowed_hosts=["generativelanguage.googleapis.com"])
-    with urllib.request.urlopen(req, timeout=120) as r:
-        raw = r.read()
+    import time as _time
+    raw = None
+    for _attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                raw = r.read()
+            break
+        except Exception:
+            if _attempt == 2:
+                raise
+            _time.sleep(8)
     try:
         from dynamic_credentials import read_json_response
         import io
