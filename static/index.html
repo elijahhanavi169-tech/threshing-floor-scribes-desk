@@ -83,7 +83,7 @@ The King James Bible.<br>
 async function ask(){
  const a=document.getElementById('answer');
  if(!question.value.trim()){a.textContent='Ask your question first.';return;}
- a.textContent='Searching the Scriptures…';
+ a.textContent='Searching the Scriptures…'; a.scrollIntoView({behavior:'smooth',block:'start'});
  try{
   const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({question:question.value,office:office.value||null})});
@@ -112,7 +112,7 @@ function listen(){
  try{ rec.start(); }catch(err){ a.textContent='Tap the microphone again to speak.'; }
 }
 async function run(){
- const dr=document.getElementById('draft'); dr.textContent='Forging…';
+ const dr=document.getElementById('draft'); dr.textContent='Forging…'; dr.scrollIntoView({behavior:'smooth',block:'start'});
  const r=await fetch('/api/forge',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({author:author.value||'Sample Author',post:post.value,office:office.value||null})});
  const d=await r.json();
