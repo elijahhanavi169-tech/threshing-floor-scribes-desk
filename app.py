@@ -1,12 +1,63 @@
 """Web UI: stdlib http server + single HTML page. Dark/gold.
 Run: python3 app.py  ->  http://localhost:8765"""
-import json, os, time
+import hashlib, hmac, json, os, re, secrets, time
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 from memory import open_memory
 from agents import Forger, ScriptureChecker, MemoryKeeper
 from seed import seed
+
+# ---- Apologetics Community Profile ("Apologists Assemble") ----
+# Member records live in the same external memory store as visits
+# (Meko when MEKO_API_KEY is set), so profiles survive Render redeploys.
+# Passwords are stored only as salted PBKDF2 hashes, never plaintext,
+# and member records are never exposed through /api/state or /api/members.
+FOUNDER = {"name": "Elijah Rain", "office": "Prophet",
+           "location": "Denver, Colorado",
+           "bio": "Street preaching and doctrine assessments. Tower Index founder. "
+                  "Debating sacred-name, Hebrew Israelite, and counter-missionary rhetoric.",
+           "lanes": ["Sacred Names", "Hebrew Israelites", "Counter-Missionary",
+                     "Defending Paul"],
+           "founder": True}
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+def _hash_password(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(),
+                                 bytes.fromhex(salt), 200_000).hex()
+    return salt, digest
+
+def _load_members(mem):
+    members = []
+    records = []
+    try:
+        records = mem.search("member", kind="member", limit=500)
+    except Exception:
+        records = []
+    if not records:
+        try:
+            records = [r for r in mem.all_memories() if r.get("kind") == "member"]
+        except Exception:
+            records = []
+    for r in records:
+        try:
+            m = json.loads(r["text"])
+            if isinstance(m, dict) and m.get("email"):
+                members.append(m)
+        except Exception:
+            pass
+    # Dedupe by email, newest record wins.
+    by_email = {}
+    for m in members:
+        by_email[m["email"].lower()] = m
+    return list(by_email.values())
+
+def _public_member(m):
+    return {"name": m.get("name", ""), "office": m.get("office", ""),
+            "location": m.get("location", ""), "bio": m.get("bio", ""),
+            "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
 
 HTML = (Path(__file__).parent / "static" / "index.html").read_text()
 
@@ -55,10 +106,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
     def do_GET(self):
+        if urlparse(self.path).path == "/api/members":
+            q = (parse_qs(urlparse(self.path).query).get("q", [""])[0] or "").lower()
+            mem, backend = open_memory()
+            members = [_public_member(m) for m in _load_members(mem)]
+            if not any(m["name"].lower() == FOUNDER["name"].lower() for m in members):
+                members.insert(0, dict(FOUNDER))
+            if q:
+                members = [m for m in members if q in " ".join(
+                    [m["name"], m["office"], m["location"], m["bio"]]
+                    + m["lanes"]).lower()]
+            return self._json({"members": members})
         if self.path == "/api/state":
             mem, backend = open_memory(); seed(mem)
             return self._json({"backend": backend,
-                               "memories": [m for m in mem.all_memories() if m.get("kind") != "visit"],
+                               "memories": [m for m in mem.all_memories()
+                                            if m.get("kind") not in ("visit", "member")],
                                "traces": mem.traces()})
         if self.path == "/api/visits":
             mem, backend = open_memory()
@@ -84,6 +147,49 @@ class Handler(BaseHTTPRequestHandler):
         self._send(HTML, "text/html; charset=utf-8")
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or b"{}")
+        if self.path == "/api/signup":
+            name = str(data.get("name", "")).strip()[:80]
+            email = str(data.get("email", "")).strip().lower()[:160]
+            password = str(data.get("password", ""))
+            if not name or not email or not password:
+                return self._json({"ok": False,
+                    "error": "Name, email, and password are all needed to join."})
+            if not EMAIL_RE.match(email):
+                return self._json({"ok": False,
+                    "error": "That email does not look right. Check it and try again."})
+            if len(password) < 8:
+                return self._json({"ok": False,
+                    "error": "Password needs at least 8 characters."})
+            mem, backend = open_memory()
+            if any(m["email"].lower() == email for m in _load_members(mem)):
+                return self._json({"ok": False,
+                    "error": "That email already has a profile. Sign in instead."})
+            lanes = data.get("lanes") or []
+            if isinstance(lanes, str):
+                lanes = [s.strip() for s in lanes.split(",") if s.strip()]
+            salt, digest = _hash_password(password)
+            member = {"name": name, "email": email, "salt": salt, "hash": digest,
+                      "office": str(data.get("office", "")).strip()[:60],
+                      "location": str(data.get("location", "")).strip()[:120],
+                      "bio": str(data.get("bio", "")).strip()[:500],
+                      "lanes": [str(s).strip()[:40] for s in lanes][:8],
+                      "ts": time.time()}
+            mem.add_memory("member", json.dumps(member),
+                           {"email": email, "marker": "member"})
+            return self._json({"ok": True, "member": _public_member(member)})
+        if self.path == "/api/signin":
+            email = str(data.get("email", "")).strip().lower()
+            password = str(data.get("password", ""))
+            mem, backend = open_memory()
+            for m in _load_members(mem):
+                if m["email"].lower() == email:
+                    _, digest = _hash_password(password, m.get("salt", ""))
+                    if hmac.compare_digest(digest, m.get("hash", "")):
+                        return self._json({"ok": True,
+                                           "member": _public_member(m)})
+                    break
+            return self._json({"ok": False,
+                "error": "Email or password did not match. Try again."})
         if self.path == "/api/visit":
             mem, backend = open_memory()
             visit = {"ts": time.time(),
@@ -109,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         MemoryKeeper(mem).record(author, post, draft, verdict)
         self._json({"backend": backend, "draft": draft, "verdict": verdict,
                     "recalled": len(history),
-                    "memories": [m for m in mem.all_memories() if m.get("kind") != "visit"], "traces": mem.traces()})
+                    "memories": [m for m in mem.all_memories() if m.get("kind") not in ("visit", "member")], "traces": mem.traces()})
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
