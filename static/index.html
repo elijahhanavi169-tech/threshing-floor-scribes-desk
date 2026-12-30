@@ -30,6 +30,15 @@ input::placeholder,textarea::placeholder{color:#7d7663}
 .forge p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
 pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 .pass{color:#8fce6e}.fail{color:#e06c5a}
+.community p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+.community label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+.member{border-bottom:1px solid #26241d;padding:14px 4px;text-align:left}
+.member:last-child{border-bottom:none}
+.member h3{margin:0 0 2px;color:#f4ecd8;font-size:18px;font-weight:normal}
+.member .office{color:#c9a227;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.member p{font-size:15px;color:#cbbd9d;margin:6px 0;text-align:left}
+.tag{display:inline-block;border:1px solid #4a3b20;border-radius:999px;padding:2px 10px;font-size:12px;color:#d8c9a3;margin:2px 4px 2px 0}
+#joinmsg,#signinmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
 .foot .verse{font-style:italic;color:#b9b09a}
 .foot a{color:#c9a227}
@@ -71,6 +80,39 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <div style="text-align:center"><button class="askbtn" onclick="run()">Forge assessment</button></div>
 <div id="findings" style="margin-top:14px"></div>
 <pre id="draft"></pre>
+</div>
+
+<div class="panel community">
+<h2>Apologists Assemble</h2>
+<p>The Apologetics Community Profile. Apologists finding each other — first defense, together. Join free, and your profile stands in the directory so debaters can find you, and you can find them.</p>
+<label>Your name</label>
+<input id="joinname" placeholder="How you preach under">
+<label>Email</label>
+<input id="joinemail" type="email" placeholder="you@example.com">
+<label>Password</label>
+<input id="joinpass" type="password" placeholder="At least 8 characters">
+<label>Your office</label>
+<input id="joinoffice" placeholder="Your appointment — e.g. apostle, prophet, evangelist, pastor, teacher">
+<label>Where you stand</label>
+<input id="joinloc" placeholder="City, and where you debate or preach">
+<label>Lanes you debate</label>
+<input id="joinlanes" placeholder="Comma separated — e.g. Sacred Names, Islam, Mormonism">
+<label>About your work</label>
+<textarea id="joinbio" rows="3" placeholder="A line or two about your ministry"></textarea>
+<div style="text-align:center"><button class="askbtn" onclick="joinCommunity()">Create my profile</button></div>
+<div id="joinmsg"></div>
+<div class="rule" style="margin:22px auto"></div>
+<label>Email</label>
+<input id="signemail" type="email" placeholder="you@example.com">
+<label>Password</label>
+<input id="signpass" type="password" placeholder="Your password">
+<div style="text-align:center"><button class="askbtn" onclick="signIn()">Sign in</button></div>
+<div id="signinmsg"></div>
+<div class="rule" style="margin:22px auto"></div>
+<h2>The Directory</h2>
+<input id="membersearch" placeholder="Search by name, city, or doctrine…" oninput="loadMembers()">
+<div id="members"></div>
+<p style="font-style:italic;color:#b9b09a;margin-top:16px">"Sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
 </div>
 
 <div class="foot">
@@ -122,6 +164,43 @@ async function run(){
   d.verdict.findings.map(f=>'<div class="'+(f.ok?'pass':'fail')+'">'+(f.ok?'✓':'✗')+' '+f.rule+': '+f.detail+'</div>').join(''):'';
 }
 question.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+async function loadMembers(){
+ const q=document.getElementById('membersearch').value.trim();
+ const box=document.getElementById('members');
+ try{
+  const r=await fetch('/api/members'+(q?'?q='+encodeURIComponent(q):''));
+  const d=await r.json();
+  box.innerHTML=(d.members||[]).map(m=>
+   '<div class="member"><h3>'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
+   '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+   (m.bio?'<p>'+esc(m.bio)+'</p>':'')+
+   (m.lanes&&m.lanes.length?'<div>'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+   '</div>').join('')||'<p>No profiles match that search yet.</p>';
+ }catch(e){box.innerHTML='<p>The directory is unreachable just now.</p>';}
+}
+async function joinCommunity(){
+ const msg=document.getElementById('joinmsg'); msg.textContent='Creating your profile…';
+ try{
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({name:joinname.value,email:joinemail.value,password:joinpass.value,
+    office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
+  const d=await r.json();
+  msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile stands in the directory.'):d.error;
+  if(d.ok){joinpass.value='';loadMembers();}
+ }catch(e){msg.textContent='Sign-up is unreachable just now. Try again in a moment.';}
+}
+async function signIn(){
+ const msg=document.getElementById('signinmsg'); msg.textContent='Signing in…';
+ try{
+  const r=await fetch('/api/signin',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:signemail.value,password:signpass.value})});
+  const d=await r.json();
+  msg.textContent=d.ok?('Welcome back, '+d.member.name+'.'):d.error;
+  if(d.ok)signpass.value='';
+ }catch(e){msg.textContent='Sign-in is unreachable just now. Try again in a moment.';}
+}
+loadMembers();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;
 const b=document.createElement('button');b.textContent="Install The Threshing Floor app";
