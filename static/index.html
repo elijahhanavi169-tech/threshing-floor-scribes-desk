@@ -84,6 +84,12 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 #profilemsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .quicklinks{text-align:center;margin:14px 0 4px}
 .quicklinks a{color:#c9a227;margin:0 10px}
+.editbtn{background:#c9a227;color:#141005;border:0;border-radius:999px;padding:11px 26px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit}
+.editbtn:hover{background:#e0bc45}
+.ownpic{cursor:pointer;display:inline-block;border-radius:50%}
+.ownpic:hover .avatar{border-color:#f4ecd8}
+#profileedit{border-radius:12px;transition:box-shadow .4s}
+#profileedit.toolboxflash{box-shadow:0 0 0 2px #c9a227}
 </style><link rel="manifest" href="manifest.webmanifest?v=20261230"><meta name="theme-color" content="#0b0b10"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261230"><link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=20261230"></head><body>
 <div class="wrap">
 <div class="kicker">Elijah — Prophet of the Earth</div>
@@ -590,8 +596,12 @@ async function picChosen(ev){
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
   URL.revokeObjectURL(url);
   pendingPicture=canvas.toDataURL('image/jpeg',0.85);
-  renderDesk();renderProfileEdit();
+  renderDesk();
+  if(viewedProfile&&isOwnProfile(viewedProfile)){renderProfile();openToolbox();}
+  else renderProfileEdit();
   msg.textContent='Picture ready. Tap Save picture to put it on your profile.';
+  const pm=document.getElementById('profilemsg');
+  if(pm)pm.textContent='Picture ready. Tap Save picture above to put it on your profile.';
  }catch(e){
   msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
  }
@@ -611,6 +621,8 @@ async function savePicture(){
    if(viewedProfile&&isOwnProfile(viewedProfile)){viewedProfile=d.member;renderProfile();}
    else renderProfileEdit();
    msg.textContent='Saved. Your picture stands in the directory and beside your posts.';
+   const pm2=document.getElementById('profilemsg');
+   if(pm2)pm2.textContent='Saved. Your picture stands in the directory and beside your posts.';
    loadMembers();loadTopics();
   }else msg.textContent=d.error;
  }catch(e){msg.textContent='Saving is unreachable just now. Try again in a moment.';}
@@ -671,13 +683,18 @@ function renderProfile(){
  const headStyle='border-color:'+accent+(bg?';background-image:linear-gradient(rgba(11,11,16,.72),rgba(11,11,16,.88)),url('+bg+')':'');
  const since=m.member_since?new Date(m.member_since*1000).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
  const verses=(m.verses||[]).filter(v=>v&&v.ref&&v.text);
+ const own=isOwnProfile(m);
  document.getElementById('profileview').innerHTML=
   '<div class="profilehead" style="'+headStyle+'">'+
-  avatarHTML(m.name,(isOwnProfile(m)&&pendingPicture)?pendingPicture:m.picture,'big')+
+  (own?'<span class="ownpic" title="Tap to change your picture" onclick="editPicture()">'+
+        avatarHTML(m.name,pendingPicture||m.picture,'big')+'</span>'+
+        '<div style="color:#8a8271;font-size:13px;margin-top:8px">Tap your picture to change it</div>'
+      :avatarHTML(m.name,m.picture,'big'))+
   '<div style="font-size:32px;color:#f4ecd8;margin-top:12px">'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</div>'+
   (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:20px;color:'+accent+';line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
   '<div style="color:'+accent+';font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
   (since?'<div style="color:#8a8271;font-size:13px;margin-top:6px">Member since '+esc(since)+'</div>':'')+
+  (own?'<div style="margin-top:18px"><button class="editbtn" onclick="openToolbox()">✎ Edit my profile</button></div>':'')+
   '</div>'+
   (m.bio?'<p style="font-size:16px;line-height:1.65;color:#ddd5c0;text-align:center;margin:18px 0 6px">'+esc(m.bio)+'</p>':'')+
   (m.lanes&&m.lanes.length?'<div style="text-align:center;margin:10px 0">'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
@@ -685,6 +702,18 @@ function renderProfile(){
    verses.map(v=>'<div class="versebox" style="border-left-color:'+accent+'"><div class="vtext">"'+esc(v.text)+'"</div><div class="vref">'+esc(v.ref)+'</div></div>').join(''):'')+
   '<p style="font-size:14px;color:#8a8271;text-align:center;margin-top:16px">A few things stand here. The rest of the work goes on at the Roundtable.</p>';
  renderProfileEdit();
+}
+function openToolbox(){
+ const box=document.getElementById('profileedit');
+ if(!box||!box.innerHTML)return;
+ box.scrollIntoView({behavior:'smooth',block:'start'});
+ box.classList.add('toolboxflash');
+ setTimeout(function(){box.classList.remove('toolboxflash');},1800);
+}
+function editPicture(){
+ openToolbox();
+ const f=document.getElementById('picfile');
+ if(f)f.click();
 }
 function renderProfileEdit(){
  const box=document.getElementById('profileedit');
