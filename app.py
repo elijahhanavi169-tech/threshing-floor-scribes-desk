@@ -24,6 +24,107 @@ FOUNDER = {"name": "Elijah", "subtitle": "(Eliyahu Hanavi)",
            "founder": True}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+# ---- Language filter ----
+# Every fill-out area that stands in public (signup, profile, verses,
+# classes, Roundtable topics and replies) is checked server-side so
+# foul language never lands on the site; people say it clean or not
+# at all. Biblical words (hell, damn, ass, bastard, whore, cock) are
+# Scripture's own vocabulary and pass. The forge input is quoted
+# material being assessed and the Ask question is private, so those
+# two are deliberately not blocked. The matched word is never echoed
+# back and rejected content is never stored.
+LANGUAGE_ERROR = "That language doesn't stand here. Say it clean and post again."
+_BLOCKED_WORDS = {
+    "fuck", "fucks", "fucked", "fucker", "fuckers", "fucking",
+    "motherfucker", "motherfuckers", "motherfucking", "fuk", "phuck",
+    "shit", "shits", "shitty", "shitting", "bullshit", "shithead",
+    "shyt", "bitch", "bitches", "bitching", "biatch", "cunt", "cunts",
+    "pussy", "asshole", "assholes", "azzhole", "dickhead", "fuckhead",
+    "dumbass", "jackass", "smartass", "badass", "goddamn", "goddammit",
+    "goddamned", "piss", "pissed", "pissing", "douche", "douchebag",
+    "prick", "wanker", "bollocks", "arsehole", "slut", "sluts",
+    "nigger", "niggers", "nigga", "niggas", "faggot", "faggots",
+    "fag", "fags", "retard", "retards", "retarded", "spic", "spics",
+    "wetback", "wetbacks", "chink", "chinks", "gook", "gooks",
+    "kike", "kikes", "tranny", "trannies", "beaner", "beaners",
+    "coon", "coons", "dyke", "dykes", "homo", "homos",
+}
+# Clear roots for the normalized (evasion) pass only.
+_BLOCKED_ROOTS = ("motherfuck", "fuck", "shit", "bitch", "cunt",
+                  "asshole", "nigger", "nigga", "faggot", "goddamn",
+                  "dickhead", "bullshit", "pussy")
+_LEET = str.maketrans({"@": "a", "0": "o", "1": "i", "3": "e",
+                       "4": "a", "5": "s", "7": "t", "$": "s",
+                       "!": "i", "+": "t"})
+
+def _collapse(word):
+    return re.sub(r"(.)\1+", r"\1", word)
+
+_COLLAPSED_BLOCKED = {_collapse(w) for w in _BLOCKED_WORDS}
+_COLLAPSED_ROOTS = tuple(_collapse(r) for r in _BLOCKED_ROOTS)
+
+def _token_blocked(token):
+    """One whitespace token, checked for plain and evaded profanity."""
+    low = token.lower()
+    # Whole-word pass (Scunthorpe-safe): letters/digits only, exact.
+    plain = re.sub(r"[^a-z0-9]", "", low)
+    if plain in _BLOCKED_WORDS:
+        return True
+    # Evasion pass: leet substitutions, punctuation stripped inside
+    # the token (f.u.c.k), repeated letters collapsed (fuuuck).
+    norm = re.sub(r"[^a-z]", "", low.translate(_LEET))
+    if norm:
+        collapsed = _collapse(norm)
+        if collapsed in _COLLAPSED_BLOCKED:
+            return True
+        # A clear root with a suffix stuck on (fucking, shithole):
+        # only when the token starts with the root, so innocent words
+        # merely containing those letters never trip it.
+        if any(collapsed.startswith(r) and len(collapsed) > len(r)
+               for r in _COLLAPSED_ROOTS):
+            return True
+    # Masked pass: f*ck, sh*t — star stands for the missing letter.
+    if "*" in low:
+        masked = re.sub(r"[^a-z*]", "", low.translate(_LEET))
+        if masked and set(masked) != {"*"}:
+            pattern = "^" + re.escape(masked).replace(r"\*", "[a-z]") + "$"
+            if any(re.match(pattern, w) for w in _BLOCKED_WORDS):
+                return True
+    return False
+
+def _language_error(*values):
+    """Plain error when any submitted text carries blocked language."""
+    texts = []
+    def collect(value):
+        if value is None:
+            return
+        if isinstance(value, (list, tuple)):
+            for v in value:
+                collect(v)
+        elif isinstance(value, dict):
+            for v in value.values():
+                collect(v)
+        else:
+            texts.append(str(value))
+    for value in values:
+        collect(value)
+    for text in texts:
+        tokens = text.split()
+        if any(_token_blocked(t) for t in tokens):
+            return LANGUAGE_ERROR
+        # Spaced-out evasion: f u c k / fu ck — join runs of short
+        # tokens and check the joined word the same way.
+        run = ""
+        for token in tokens + [""]:
+            piece = re.sub(r"[^a-z]", "", token.lower().translate(_LEET))
+            if piece and len(piece) <= 3:
+                run += piece
+                if len(run) >= 4 and _token_blocked(run):
+                    return LANGUAGE_ERROR
+            else:
+                run = ""
+    return None
+
 def _hash_password(password, salt=None):
     salt = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(),
@@ -679,13 +780,18 @@ class Handler(BaseHTTPRequestHandler):
             if email == _founder_email():
                 return self._json({"ok": False,
                     "error": "That is the founder email. Use the Founder sign-in at the foot of the page."})
+            lanes = data.get("lanes") or []
+            if isinstance(lanes, str):
+                lanes = [s.strip() for s in lanes.split(",") if s.strip()]
+            error = _language_error(name, data.get("office"),
+                                    data.get("location"), data.get("bio"),
+                                    lanes)
+            if error:
+                return self._json({"ok": False, "error": error})
             mem, backend = open_memory()
             if any(m["email"].lower() == email for m in _load_members(mem)):
                 return self._json({"ok": False,
                     "error": "That email already has a profile. Sign in instead."})
-            lanes = data.get("lanes") or []
-            if isinstance(lanes, str):
-                lanes = [s.strip() for s in lanes.split(",") if s.strip()]
             salt, digest = _hash_password(password)
             member = {"name": name, "email": email, "salt": salt, "hash": digest,
                       "office": str(data.get("office", "")).strip()[:60],
@@ -737,6 +843,13 @@ class Handler(BaseHTTPRequestHandler):
             lanes = data.get("lanes")
             if isinstance(lanes, str):
                 lanes = [s.strip() for s in lanes.split(",") if s.strip()]
+            error = _language_error(
+                data.get("office") if "office" in data else None,
+                data.get("location") if "location" in data else None,
+                data.get("bio") if "bio" in data else None,
+                lanes, verses)
+            if error:
+                return self._json({"ok": False, "error": error})
             mem, backend = open_memory()
 
             def apply(record):
@@ -852,6 +965,9 @@ class Handler(BaseHTTPRequestHandler):
                 if len(when) > 120:
                     return self._json({"ok": False,
                         "error": "Keep the class time under 120 characters."})
+                error = _language_error(title, description, when)
+                if error:
+                    return self._json({"ok": False, "error": error})
                 new_class = {"id": secrets.token_hex(6), "title": title,
                              "description": description, "when": when,
                              "created": time.time()}
@@ -913,6 +1029,9 @@ class Handler(BaseHTTPRequestHandler):
             if not title or not body:
                 return self._json({"ok": False,
                     "error": "A topic needs a title and an opening post."})
+            error = _language_error(title, body)
+            if error:
+                return self._json({"ok": False, "error": error})
             mem, backend = open_memory()
             poster = _verify_poster(mem, data.get("email"),
                                     data.get("password"))
@@ -935,6 +1054,9 @@ class Handler(BaseHTTPRequestHandler):
             if not body:
                 return self._json({"ok": False,
                     "error": "Write your answer first, then post it."})
+            error = _language_error(body)
+            if error:
+                return self._json({"ok": False, "error": error})
             mem, backend = open_memory()
             poster = _verify_poster(mem, data.get("email"),
                                     data.get("password"))
