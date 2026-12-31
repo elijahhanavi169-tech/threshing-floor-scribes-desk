@@ -79,6 +79,11 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 .versebox{border-left:3px solid #c9a227;background:#1b1710;padding:14px 16px;margin:12px 0;text-align:left}
 .versebox .vtext{font-style:italic;font-size:17px;line-height:1.65;color:#f4ecd8}
 .versebox .vref{color:#c9a227;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+.classcard{border:1px solid #3a3527;border-left:3px solid #c9a227;border-radius:12px;background:#14110b;padding:14px 16px;margin:12px 0;text-align:left}
+.classcard .ctitle{font-size:18px;color:#f4ecd8;line-height:1.35}
+.classcard .cwhen{color:#c9a227;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+.classcard .cdesc{font-size:15px;line-height:1.65;color:#ddd5c0;margin-top:7px;white-space:pre-wrap}
+#classmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .profilepanel label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:12px 0 5px;text-align:left}
 .profilepanel input[type=color]{width:64px;height:44px;padding:4px;cursor:pointer}
 #profilemsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
@@ -243,7 +248,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <button class="backbtn" onclick="closeProfile()">← Back</button>
 <div id="profileview"></div>
 <div id="profileedit"></div>
-<div class="quicklinks"><a href="#roundtable" onclick="closeProfile()">Apologetics Roundtable</a>·<a href="#directory" onclick="closeProfile()">The Directory</a></div>
+<div class="quicklinks"><a href="#roundtable" onclick="closeProfile()">Apologetics Roundtable</a>·<a href="#directory" onclick="closeProfile()">The Directory</a>·<a href="#resources" onclick="return goToSection('resources')">City Resource Guide</a></div>
 </div>
 
 <div class="panel roundtable" id="roundtable">
@@ -407,6 +412,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 </div>
 
 <div class="foot">
+<a href="#churches" onclick="return goToSection('churches')">Churches in the Community</a> · <a href="#resources" onclick="return goToSection('resources')">City Resource Guide</a><br>
 <button class="founderlink" onclick="toggleFounder()">Founder</button><br>
 <a href="https://elijahhanavi169-tech.github.io/tower-index/">Elijah — Tower Index</a> · Advanced Apologetics Defense Guide<br>
 The Threshing Floor — Elijah, Prophet of the Earth.<br>
@@ -836,6 +842,14 @@ function closeProfile(){
  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
  window.scrollTo({top:profileReturnY,behavior:'smooth'});
 }
+function goToSection(id){
+ document.getElementById('profilepanel').style.display='none';
+ viewedProfile=null;pendingBackground=undefined;
+ const el=document.getElementById(id);
+ try{history.replaceState(null,'','#'+id);}catch(e){}
+ if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+ return false;
+}
 function renderProfile(){
  const m=viewedProfile;if(!m)return;
  const accent=safeAccent(m.accent);
@@ -860,6 +874,12 @@ function renderProfile(){
   (m.lanes&&m.lanes.length?'<div style="text-align:center;margin:10px 0">'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
   (verses.length?'<div style="color:'+accent+';letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk</div>'+
    verses.map(v=>'<div class="versebox" style="border-left-color:'+accent+'"><div class="vtext">"'+esc(v.text)+'"</div><div class="vref">'+esc(v.ref)+'</div></div>').join(''):'')+
+  '<div style="color:'+accent+';letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Classes</div>'+
+  ((m.classes&&m.classes.length)?m.classes.map(c=>
+   '<div class="classcard" style="border-left-color:'+accent+'"><div class="ctitle">'+esc(c.title)+'</div>'+
+   (c.when?'<div class="cwhen">'+esc(c.when)+'</div>':'')+
+   (c.description?'<div class="cdesc">'+esc(c.description)+'</div>':'')+'</div>').join('')
+   :'<p style="font-size:15px;color:#8a8271;margin:10px 0">No classes yet.</p>')+
   '<p style="font-size:14px;color:#8a8271;text-align:center;margin-top:16px">A few things stand here. The rest of the work goes on at the Roundtable.</p>';
  renderProfileEdit();
 }
@@ -902,6 +922,7 @@ function renderProfileEdit(){
   '<li><b>Verse on the desk</b> is one to three verses from the King James Bible, with the reference and the words as they stand. One verse is good; sometimes the words carry over, and that is why there are three.</li>'+
   '<li><b>Your color</b> sets the accent on your profile header. Gold is the house color; make it yours.</li>'+
   '<li><b>Background picture</b> stands behind your name on your profile. It is shrunk to fit before saving, and you can remove it any time.</li>'+
+  '<li><b>Make a class</b> puts a class on your profile — a title, what it covers, and when it meets. Everybody who opens your profile sees it. Classes come and go as you direct: remove one whenever it has run its course.</li>'+
   '</ol>'+
   '<p>When it all reads right, tap <b>Save my profile</b>. Your page then stands as you set it, and you can change it again whenever you need.</p>'+
   '<button class="infoclose" onclick="toggleInfo(\'info-control\')">Close</button>'+
@@ -924,7 +945,61 @@ function renderProfileEdit(){
   (m.background||pendingBackground?'<button class="backbtn" onclick="pendingBackground=\'\';renderProfileEdit()">Remove background</button>':'')+
   '<p style="font-size:14px;color:#8a8271;margin:2px 0 0">Stands behind your name on your profile. Shrunk to fit before saving.</p>'+
   '<div style="text-align:center;margin-top:18px"><button class="askbtn" onclick="saveProfile()">Save my profile</button></div>'+
-  '<div id="profilemsg"></div>';
+  '<div id="profilemsg"></div>'+
+  '<div class="rule" style="margin:24px auto"></div>'+
+  '<div style="color:#c9a227;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px;text-align:center">Make a class</div>'+
+  '<p style="text-align:center;font-size:15px;color:#ddd5c0">Teach from your own profile. A class you make stands on your page for everybody who checks it — and comes down whenever you remove it.</p>'+
+  ((m.classes&&m.classes.length)?m.classes.map(c=>
+   '<div class="classcard"><div class="ctitle">'+esc(c.title)+'</div>'+
+   (c.when?'<div class="cwhen">'+esc(c.when)+'</div>':'')+
+   (c.description?'<div class="cdesc">'+esc(c.description)+'</div>':'')+
+   '<div style="margin-top:10px"><button class="backbtn" style="margin:0" onclick="removeClass(\''+escAttr(c.id)+'\')">Remove class</button></div></div>').join('')
+   :'<p style="text-align:center;font-size:15px;color:#8a8271">No classes yet. Make your first one below.</p>')+
+  '<label>Class title</label><input id="classtitle" maxlength="120" placeholder="What the class is called">'+
+  '<label>What it covers</label><textarea id="classdesc" rows="3" maxlength="1000" placeholder="What you will teach, and who it is for"></textarea>'+
+  '<label>When it meets — optional</label><input id="classwhen" maxlength="120" placeholder="e.g. Tuesdays 6pm, or watch this profile">'+
+  '<div style="text-align:center;margin-top:14px"><button class="askbtn" onclick="makeClass()">Make a class</button></div>'+
+  '<div id="classmsg"></div>';
+}
+async function makeClass(){
+ const msg=document.getElementById('classmsg');
+ if(!rtAuth){if(msg)msg.textContent='Sign in first, then make your class.';return;}
+ const title=document.getElementById('classtitle').value.trim();
+ if(!title){if(msg)msg.textContent='Give your class a title first.';return;}
+ if(msg)msg.textContent='Making your class…';
+ try{
+  const r=await fetch('/api/profile/class',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,
+    title:title,
+    description:document.getElementById('classdesc').value,
+    when:document.getElementById('classwhen').value})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;
+   renderDesk();renderProfile();
+   const m2=document.getElementById('classmsg');
+   if(m2)m2.textContent='Your class stands on your profile.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Making the class is unreachable just now. Try again in a moment.';}
+}
+async function removeClass(id){
+ if(!rtAuth||!id)return;
+ if(!confirm('Remove this class from your profile?'))return;
+ const msg=document.getElementById('classmsg');
+ if(msg)msg.textContent='Removing the class…';
+ try{
+  const r=await fetch('/api/profile/class/remove',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,id:id})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;
+   renderDesk();renderProfile();
+   const m2=document.getElementById('classmsg');
+   if(m2)m2.textContent='Class removed.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Removing is unreachable just now. Try again in a moment.';}
 }
 async function bgChosen(ev){
  const file=ev.target.files&&ev.target.files[0];
