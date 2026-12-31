@@ -39,6 +39,22 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 .member p{font-size:15px;color:#cbbd9d;margin:6px 0;text-align:left}
 .tag{display:inline-block;border:1px solid #4a3b20;border-radius:999px;padding:2px 10px;font-size:12px;color:#d8c9a3;margin:2px 4px 2px 0}
 #joinmsg,#signinmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.jumplink{display:inline-block;border:1px solid #4a3b20;border-radius:999px;padding:7px 18px;color:#c9a227;text-decoration:none;font-size:14px;letter-spacing:.08em;margin:0 0 26px}
+.jumplink:hover{border-color:#c9a227}
+.roundtable p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+.roundtable label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+.topic{border:1px solid #3a3527;border-radius:12px;background:#14110b;padding:14px 16px;margin:0 0 12px;cursor:pointer;text-align:left}
+.topic:hover{border-color:#c9a227}
+.topic .tt{font-size:18px;color:#f4ecd8;line-height:1.35}
+.topic .tm{color:#8a8271;font-size:13px;margin-top:4px}
+.topic .tk{color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase;margin-bottom:5px}
+.post{background:#1b1710;border-left:3px solid #c9a227;padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.6;color:#e8e2d4;white-space:pre-wrap;text-align:left}
+.post.reply{border-left-color:#57491f}
+.post .who{color:#c9a227}
+.post .when{color:#8a8271;font-size:12px}
+#rtmsg,#topicmsg,#replymsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.backbtn{background:none;border:1px solid #4a3b20;border-radius:8px;color:#c9a227;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:14px}
+.backbtn:hover{border-color:#c9a227}
 .foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
 .foot .verse{font-style:italic;color:#b9b09a}
 .foot a{color:#c9a227}
@@ -55,6 +71,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <div style="font-size:24px;line-height:1.4;color:#f4ecd8;margin-top:10px">There has never been a time like now that we need to defend the faith.</div>
 <div style="font-style:italic;color:#b9b09a;font-size:16px;margin-top:8px">Apologists Assemble</div>
 </div>
+<a class="jumplink" href="#roundtable">Apologetics Roundtable ↓</a>
 
 <div class="panel">
 <h2>Latest from the Floor</h2>
@@ -119,6 +136,36 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <input id="membersearch" placeholder="Search by name, city, or doctrine…" oninput="loadMembers()">
 <div id="members"></div>
 <p style="font-style:italic;color:#b9b09a;margin-top:16px">"Sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
+</div>
+
+<div class="panel roundtable" id="roundtable">
+<h2>Apologetics Roundtable</h2>
+<p style="font-style:italic;color:#c9a227;font-size:18px">Apologists Assemble</p>
+<p>The community meeting center. Bring a topic, join a discussion, answer with Scripture.</p>
+<div id="rtboard">
+<div id="topics"><p>Loading the board…</p></div>
+<div id="rtmsg"></div>
+<div style="text-align:center;margin-top:16px"><button class="askbtn" onclick="showTopicForm()">Create a topic</button></div>
+<div id="topicform" style="display:none;margin-top:18px">
+<label>Topic title</label>
+<input id="topictitle" maxlength="140" placeholder="The question or claim on the table">
+<label>Opening post</label>
+<textarea id="topicbody" rows="4" placeholder="Set the topic. Answer with Scripture."></textarea>
+<div id="rtcreds"></div>
+<div style="text-align:center"><button class="askbtn" onclick="createTopic()">Open the topic</button></div>
+<div id="topicmsg"></div>
+</div>
+</div>
+<div id="rtdiscussion" style="display:none">
+<button class="backbtn" onclick="backToBoard()">← Back to the board</button>
+<div id="discussion"></div>
+<label>Your answer</label>
+<textarea id="replybody" rows="4" placeholder="Answer with Scripture…"></textarea>
+<div id="replycreds"></div>
+<div style="text-align:center"><button class="askbtn" onclick="postReply()">Join the discussion</button></div>
+<div id="replymsg"></div>
+</div>
+<p style="font-style:italic;color:#b9b09a;margin-top:18px">"Be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
 </div>
 
 <div class="foot">
@@ -193,7 +240,7 @@ async function joinCommunity(){
     office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
   const d=await r.json();
   msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile stands in the directory.'):d.error;
-  if(d.ok){joinpass.value='';loadMembers();}
+  if(d.ok){rtAuth={email:joinemail.value.trim(),password:joinpass.value,name:d.member.name};joinpass.value='';loadMembers();renderCreds();}
  }catch(e){msg.textContent='Sign-up is unreachable just now. Try again in a moment.';}
 }
 async function signIn(){
@@ -203,10 +250,116 @@ async function signIn(){
    body:JSON.stringify({email:signemail.value,password:signpass.value})});
   const d=await r.json();
   msg.textContent=d.ok?('Welcome back, '+d.member.name+'.'):d.error;
-  if(d.ok)signpass.value='';
+  if(d.ok){rtAuth={email:signemail.value.trim(),password:signpass.value,name:d.member.name};signpass.value='';renderCreds();}
  }catch(e){msg.textContent='Sign-in is unreachable just now. Try again in a moment.';}
 }
+let rtAuth=null, rtTopicId=null;
+function when(ts){
+ if(!ts)return '';
+ const s=Math.max(0,Date.now()/1000-ts);
+ if(s<3600)return Math.max(1,Math.round(s/60))+'m ago';
+ if(s<86400)return Math.round(s/3600)+'h ago';
+ return Math.round(s/86400)+'d ago';
+}
+function credsHTML(prefix){
+ if(rtAuth)return '<p style="font-size:14px;color:#8a8271">Posting as '+esc(rtAuth.name)+'</p>';
+ return '<label>Email</label><input id="'+prefix+'email" type="email" placeholder="you@example.com">'+
+  '<label>Password</label><input id="'+prefix+'pass" type="password" placeholder="Your community profile password">'+
+  '<p style="font-size:14px;color:#8a8271">Sign in with your community profile to post. No profile yet? Create one above.</p>';
+}
+function renderCreds(){
+ const a=document.getElementById('rtcreds'),b=document.getElementById('replycreds');
+ if(a)a.innerHTML=credsHTML('rt');
+ if(b)b.innerHTML=credsHTML('reply');
+}
+function getCreds(prefix){
+ if(rtAuth)return {email:rtAuth.email,password:rtAuth.password};
+ const e=document.getElementById(prefix+'email'),p=document.getElementById(prefix+'pass');
+ return {email:e?e.value.trim():'',password:p?p.value:''};
+}
+async function loadTopics(){
+ const box=document.getElementById('topics');
+ try{
+  const r=await fetch('/api/topics');
+  const d=await r.json();
+  box.innerHTML=(d.topics||[]).map(t=>
+   '<div class="topic" onclick="openTopic(\''+esc(t.id)+'\')">'+
+   '<div class="tk">Topic of discussion</div>'+
+   '<div class="tt">'+esc(t.title)+'</div>'+
+   '<div class="tm">Opened by '+esc(t.author)+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
+   (t.last_activity?' · last answer '+when(t.last_activity):'')+'</div></div>').join('')
+   ||'<p>No topics on the board yet. Open the first one.</p>';
+ }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
+}
+function showTopicForm(){
+ const f=document.getElementById('topicform');
+ f.style.display=f.style.display==='none'?'block':'none';
+ renderCreds();
+}
+async function createTopic(){
+ const msg=document.getElementById('topicmsg');
+ const creds=getCreds('rt');
+ if(!topictitle.value.trim()||!topicbody.value.trim()){msg.textContent='A topic needs a title and an opening post.';return;}
+ if(!creds.email||!creds.password){msg.textContent='Sign in with your community profile to open a topic.';return;}
+ msg.textContent='Opening the topic…';
+ try{
+  const r=await fetch('/api/topics',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({title:topictitle.value,body:topicbody.value,email:creds.email,password:creds.password})});
+  const d=await r.json();
+  if(d.ok){
+   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:d.topic.author};
+   topictitle.value='';topicbody.value='';msg.textContent='';
+   document.getElementById('topicform').style.display='none';
+   renderCreds();loadTopics();openTopic(d.topic.id);
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The Roundtable is unreachable just now. Try again in a moment.';}
+}
+async function openTopic(id){
+ const board=document.getElementById('rtboard'),disc=document.getElementById('rtdiscussion');
+ const box=document.getElementById('discussion');
+ board.style.display='none';disc.style.display='block';
+ box.innerHTML='<p>Opening the discussion…</p>';
+ document.getElementById('roundtable').scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(id));
+  const d=await r.json();
+  if(!d.ok){box.innerHTML='<p>'+esc(d.error)+'</p>';return;}
+  rtTopicId=d.topic.id;
+  box.innerHTML='<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
+   '<div style="font-size:24px;color:#f4ecd8;line-height:1.35;margin:6px 0">'+esc(d.topic.title)+'</div>'+
+   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+esc(d.topic.author)+'</div>'+
+   '<div class="post"><span class="who">'+esc(d.topic.author)+':</span> '+esc(d.topic.body)+'</div>'+
+   (d.topic.replies||[]).map(x=>'<div class="post reply"><span class="who">'+esc(x.author)+':</span> '+esc(x.body)+
+    (x.ts?' <span class="when">· '+when(x.ts)+'</span>':'')+'</div>').join('');
+  renderCreds();
+ }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
+}
+function backToBoard(){
+ document.getElementById('rtdiscussion').style.display='none';
+ document.getElementById('rtboard').style.display='block';
+ rtTopicId=null;loadTopics();
+}
+async function postReply(){
+ const msg=document.getElementById('replymsg');
+ const creds=getCreds('reply');
+ if(!rtTopicId){msg.textContent='Open a topic first.';return;}
+ if(!replybody.value.trim()){msg.textContent='Write your answer first, then post it.';return;}
+ if(!creds.email||!creds.password){msg.textContent='Sign in with your community profile to reply.';return;}
+ msg.textContent='Posting your answer…';
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(rtTopicId)+'/replies',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({body:replybody.value,email:creds.email,password:creds.password})});
+  const d=await r.json();
+  if(d.ok){
+   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:''};
+   replybody.value='';msg.textContent='';openTopic(rtTopicId);
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The Roundtable is unreachable just now. Try again in a moment.';}
+}
 loadMembers();
+loadTopics();
+renderCreds();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;
 const b=document.createElement('button');b.textContent="Install The Threshing Floor app";
