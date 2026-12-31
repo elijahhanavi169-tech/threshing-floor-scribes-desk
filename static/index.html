@@ -90,6 +90,18 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 .ownpic:hover .avatar{border-color:#f4ecd8}
 #profileedit{border-radius:12px;transition:box-shadow .4s}
 #profileedit.toolboxflash{box-shadow:0 0 0 2px #c9a227}
+
+.infobtn{background:none;border:1px solid #4a3b20;border-radius:999px;color:#c9a227;padding:7px 16px;font-size:14px;cursor:pointer;font-family:inherit;letter-spacing:.04em}
+.infobtn:hover{border-color:#c9a227}
+.inforow{text-align:center;margin:-4px 0 16px}
+.infobox{display:none;border:1px solid #57491f;border-radius:12px;background:#14110b;padding:18px 20px;margin:0 0 18px;text-align:left}
+.infobox.open{display:block}
+.infobox h3{color:#f4ecd8;font-size:19px;font-weight:normal;margin:0 0 10px;text-align:center}
+.infobox p{font-size:15px;line-height:1.7;color:#ddd5c0;margin:0 0 12px;text-align:left}
+.infobox ol{font-size:15px;line-height:1.7;color:#ddd5c0;margin:0 0 12px;padding-left:22px}
+.infobox li{margin-bottom:7px}
+.infoclose{display:block;margin:14px auto 0;background:none;border:1px solid #4a3b20;border-radius:999px;color:#c9a227;padding:8px 22px;font-size:14px;cursor:pointer;font-family:inherit}
+.infoclose:hover{border-color:#c9a227}
 </style><link rel="manifest" href="manifest.webmanifest?v=20261230"><meta name="theme-color" content="#0b0b10"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261230"><link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=20261230"></head><body>
 <div class="wrap">
 <div class="kicker">Elijah — Prophet of the Earth</div>
@@ -115,6 +127,13 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 
 <div class="panel oracle">
 <h2>Ask the Reference (the Digital Oracle)</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-ask" onclick="toggleInfo('info-ask',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-ask">
+<h3>How Ask the Reference works</h3>
+<p>This is a reference for any questions. It is an AI reference answering from Scripture and the towers — the oracle is the Word; this only turns the pages fast. Bring a hard passage, a claim somebody put forth, or a question about the five-fold ministry, and get a deep dive in Scripture.</p><ol><li>Type your question in the box — or tap the microphone and say it out loud. The microphone needs Chrome on Android; allow it when the phone asks.</li><li>Tap <b>Ask</b>.</li><li>Give it a moment. The answer comes back under the box, with Scripture and, where a tower already stands on the subject, the tower named by number so you can go read it in full.</li></ol>
+<p>Ask as many questions as you need. Nothing you ask here posts anywhere — it is between you and the reference, and the Scriptures stand over every answer.</p>
+<button class="infoclose" onclick="toggleInfo('info-ask')">Close</button>
+</div>
 <p>(the programmed pastor) — reference for any questions. Ask anything doctrinal — a hard passage, the five-fold ministry, something somebody put forth — and get a deep dive in Scripture.</p>
 <div class="hint" style="margin-top:0;margin-bottom:14px">An AI reference answering from Scripture and the towers — the oracle is the Word; this only turns the pages fast.</div>
 <div class="askrow">
@@ -128,6 +147,13 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 
 <div class="panel forge">
 <h2>The Scribe's Desk</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-forge" onclick="toggleInfo('info-forge',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-forge">
+<h3>How the Scribe's Desk works</h3>
+<p>This is the forge. Somebody puts forth a teaching against the revelation of Yeshua Jesus Christ — you bring their words here, and an assessment is forged against that doctrine, checked letter-perfect, standing with the towers.</p><ol><li><b>Your office appointment</b> is optional. If you stand in an office — apostle, prophet, pastor, teacher, evangelist — put it there. Leave it empty and the assessment still forges.</li><li><b>Author name</b> is who wrote the post you are assessing. It is optional too, but naming the author makes the assessment speak to the right person.</li><li><b>Paste the post to assess</b> — their words, as they wrote them. A screenshot's words typed or pasted in work the same. The more of the post you bring, the more there is to answer.</li><li>Tap <b>Forge assessment</b> and give it a moment.</li></ol>
+<p>What comes back is a full assessment: the doctrine named, the false witness exposed, the Messiah exalted, and Scriptural Pillars from the King James Bible standing under it. Read it through before you post it anywhere — it goes out under your name, so your eyes are the last check. Then copy it and post it where the teaching was put forth, or keep it for your own study.</p>
+<button class="infoclose" onclick="toggleInfo('info-forge')">Close</button>
+</div>
 <p>Forge an assessment of your own, checked letter-perfect, standing with the towers.</p>
 <input id="office" placeholder="Your office appointment — optional (e.g. apostle, prophet, pastor, teacher, evangelist)">
 <input id="author" placeholder="Author name — who wrote the post (optional)">
@@ -139,6 +165,13 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 
 <div class="panel community">
 <h2>Apologetics Community Profile</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-community" onclick="toggleInfo('info-community',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-community">
+<h3>How the Community Profile works</h3>
+<p>Apologists finding each other. First defense, together. Joining is free, and your profile stands in the directory so others can find you, and you can find them.</p><ol><li>Fill in the join form: your name — first and last name, or a nickname — your email, and a password of at least 8 characters. Keep that password somewhere safe; it is your key back in.</li><li>Add your office, where you stand, the lanes you answer in, and a line or two about your work. Then tap <b>Create my profile</b>.</li><li>Your profile page is yours: your picture, your office, your bio, and your <b>verse on the desk</b> — one to three verses from the King James Bible that you put up as your own. You can also set your own color and a background picture, so the page looks like you.</li><li>Already joined? Sign in below the join form with your email and password. The site remembers you on your phone, so you stay signed in.</li><li>The <b>Directory</b> under the form lists everybody who has joined. Search by name, city, or doctrine, and tap a name to open their profile.</li></ol>
+<p>Once you are in, your own Scribe's Desk appears below, and the Roundtable is open to you — bring a topic, join a discussion, answer with Scripture.</p>
+<button class="infoclose" onclick="toggleInfo('info-community')">Close</button>
+</div>
 <p style="font-style:italic;color:#c9a227;font-size:18px">Apologists Assemble</p>
 <p>Apologists finding each other. First defense, together. Join free, and your profile stands in the directory so others can find you, and you can find them.</p>
 <label>Your name</label>
@@ -174,6 +207,13 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 
 <div class="panel deskpanel" id="deskpanel" style="display:none">
 <h2>Your Scribe's Desk</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-desk" onclick="toggleInfo('info-desk',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-desk">
+<h3>How your Scribe's Desk works</h3>
+<p>This is your desk — your profile, your picture, your place in the community. It only shows when you are signed in, and nobody else sees your controls.</p><ol><li>Tap <b>Upload a picture</b> and choose a photo from your phone. It is shrunk to fit before saving. When the preview looks right, tap <b>Save picture</b>. Your picture then shows in the directory and beside your Roundtable posts.</li><li>Tap <b>View my profile</b> to see your page the way everybody else sees it.</li><li>On your profile page, the <b>Edit my profile</b> button opens your control panel: office, where you stand, lanes, bio, your verse on the desk, your color, and your background picture. Change what you need and tap <b>Save my profile</b>.</li><li><b>Sign out</b> when you are done on a shared phone. On your own phone you can stay signed in — the site remembers you.</li></ol>
+<p>A few things stand on your page. The rest of the work goes on at the Roundtable and at the forge.</p>
+<button class="infoclose" onclick="toggleInfo('info-desk')">Close</button>
+</div>
 <p>Your profile, your picture, your desk.</p>
 <div style="text-align:center">
 <div id="deskpic"></div>
@@ -200,6 +240,13 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 
 <div class="panel roundtable" id="roundtable">
 <h2>Apologetics Roundtable</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-roundtable" onclick="toggleInfo('info-roundtable',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-roundtable">
+<h3>How the Roundtable works</h3>
+<p>The community meeting center. Bring a topic, join a discussion, answer with Scripture. Every topic on the board is a discussion somebody opened; every reply is an answer standing under it.</p><ol><li>Tap a topic card to open the discussion and read what has been said. Tap a name or picture to see that person's profile.</li><li>To answer, write in the <b>Your answer</b> box and tap <b>Join the discussion</b>. Answer with Scripture — give the reference so others can read it for themselves.</li><li>To start your own, tap <b>Create a topic</b>, give it a title — the question or claim on the table — and an opening post that sets the topic. Then tap <b>Open the topic</b> and it stands on the board for the community.</li><li>Posting uses your sign-in. Join the community profile first if you have not yet; after that, the board knows your name.</li></ol>
+<p><b>Roundtable Live</b> is coming soon: request to go live, a moderator approves and sets the topic, and three boxes open — moderator and two speakers, face to face, answering with Scripture. It opens after the community gathers and the site launches. Join now and your profile will be ready when the room opens.</p>
+<button class="infoclose" onclick="toggleInfo('info-roundtable')">Close</button>
+</div>
 <p style="font-style:italic;color:#c9a227;font-size:18px">Apologists Assemble</p>
 <p>The community meeting center. Bring a topic, join a discussion, answer with Scripture.</p>
 <div id="rtboard">
@@ -264,6 +311,15 @@ The King James Bible.<br>
 </div>
 </div>
 <script>
+function toggleInfo(id,btn){
+ const box=document.getElementById(id);
+ if(!box)return;
+ const open=box.classList.toggle('open');
+ const row=box.previousElementSibling;
+ const b=btn||(row?row.querySelector('.infobtn'):null);
+ if(b)b.setAttribute('aria-expanded',open?'true':'false');
+ if(open)box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 async function ask(){
  const a=document.getElementById('answer');
  if(!question.value.trim()){a.textContent='Ask your question first.';return;}
@@ -732,6 +788,20 @@ function renderProfileEdit(){
  box.innerHTML=
   '<div class="rule" style="margin:24px auto"></div>'+
   '<h2>Your control panel</h2>'+
+  '<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-control" onclick="toggleInfo(\'info-control\',this)">ⓘ How it works</button></div>'+
+  '<div class="infobox" id="info-control">'+
+  '<h3>How your control panel works</h3>'+
+  '<p>This is the toolbox for your own page. Only you see it, and only on your own profile. Set the page the way you stand, then save.</p>'+
+  '<ol>'+
+  '<li><b>Upload a picture</b> chooses a photo from your phone; it is shrunk to fit, and <b>Save picture</b> puts it up in the directory and beside your Roundtable posts.</li>'+
+  '<li><b>Your office, where you stand, lanes, and about your work</b> are the words on your profile. Keep them plain and true.</li>'+
+  '<li><b>Verse on the desk</b> is one to three verses from the King James Bible, with the reference and the words as they stand. One verse is good; sometimes the words carry over, and that is why there are three.</li>'+
+  '<li><b>Your color</b> sets the accent on your profile header. Gold is the house color; make it yours.</li>'+
+  '<li><b>Background picture</b> stands behind your name on your profile. It is shrunk to fit before saving, and you can remove it any time.</li>'+
+  '</ol>'+
+  '<p>When it all reads right, tap <b>Save my profile</b>. Your page then stands as you set it, and you can change it again whenever you need.</p>'+
+  '<button class="infoclose" onclick="toggleInfo(\'info-control\')">Close</button>'+
+  '</div>'+
   '<p style="text-align:center;font-size:15px;color:#ddd5c0">Your page, your desk. Set it the way you stand.</p>'+
   '<div style="text-align:center;margin:14px 0">'+
   '<button class="askbtn" onclick="document.getElementById(\'picfile\').click()">Upload a picture</button> '+
