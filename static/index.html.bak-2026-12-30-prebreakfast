@@ -1,0 +1,1071 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Threshing Floor — Elijah</title>
+<style>
+body{background:#0b0b10;color:#e8e2d4;font-family:Georgia,'Times New Roman',serif;margin:0;padding:24px}
+.wrap{max-width:760px;margin:auto;text-align:center}
+.kicker{letter-spacing:.35em;font-size:11px;color:#c9a227;text-transform:uppercase}
+h1{font-size:44px;line-height:1.12;margin:14px 0 6px;color:#f4ecd8;font-weight:normal}
+h1 .gold{color:#c9a227}
+.sub{font-style:italic;color:#b9b09a;font-size:17px;margin-bottom:20px}
+.rule{width:120px;height:1px;background:#c9a227;margin:0 auto 20px;opacity:.7}
+.sig{font-style:italic;color:#c9a227;font-size:19px;margin:-8px 0 34px}
+.panel{border:1px solid #3a3527;border-radius:14px;background:#111118;padding:26px 22px;margin:0 auto 22px;max-width:640px;text-align:left}
+.panel h2{color:#c9a227;font-size:15px;letter-spacing:.22em;text-transform:uppercase;margin:0 0 14px;text-align:center;font-weight:normal}
+.ep{display:flex;justify-content:space-between;gap:14px;padding:12px 4px;border-bottom:1px solid #26241d;font-size:16px}
+.ep:last-child{border-bottom:none}
+.ep a{color:#f4ecd8;text-decoration:none}
+.ep a:hover{color:#c9a227}
+.ep .d{color:#8a8271;font-size:13px;white-space:nowrap}
+.play{color:#c9a227}
+.oracle{text-align:center}
+.oracle p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 auto 18px;max-width:520px}
+.askrow{display:flex;gap:10px;max-width:560px;margin:0 auto}
+input,textarea{width:100%;background:#14141c;color:#e8dcc0;border:1px solid #3a3527;border-radius:8px;padding:14px 16px;box-sizing:border-box;font-size:16px;font-family:inherit;margin-bottom:10px}
+input::placeholder,textarea::placeholder{color:#7d7663}
+.mic{background:#c9a227;border:none;border-radius:8px;width:58px;font-size:22px;cursor:pointer;color:#141005;flex:none}
+.askbtn{background:#c9a227;color:#141005;border:0;border-radius:8px;padding:13px 30px;font-weight:bold;font-size:16px;cursor:pointer;font-family:inherit;margin-top:4px}
+.hint{font-size:13px;color:#8a8271;margin-top:12px}
+#answer{white-space:pre-wrap;text-align:left;font-size:16px;line-height:1.7;color:#e8e2d4;margin-top:18px}
+.forge p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
+.pass{color:#8fce6e}.fail{color:#e06c5a}
+.community p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+.community label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+.member{border-bottom:1px solid #26241d;padding:14px 4px;text-align:left}
+.member:last-child{border-bottom:none}
+.member h3{margin:0 0 2px;color:#f4ecd8;font-size:18px;font-weight:normal}
+.member .office{color:#c9a227;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.member p{font-size:15px;color:#cbbd9d;margin:6px 0;text-align:left}
+.tag{display:inline-block;border:1px solid #4a3b20;border-radius:999px;padding:2px 10px;font-size:12px;color:#d8c9a3;margin:2px 4px 2px 0}
+#joinmsg,#signinmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.jumplink{display:inline-block;border:1px solid #4a3b20;border-radius:999px;padding:7px 18px;color:#c9a227;text-decoration:none;font-size:14px;letter-spacing:.08em;margin:0 0 26px}
+.jumplink:hover{border-color:#c9a227}
+.roundtable p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+.roundtable label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+.topic{border:1px solid #3a3527;border-radius:12px;background:#14110b;padding:14px 16px;margin:0 0 12px;cursor:pointer;text-align:left}
+.topic:hover{border-color:#c9a227}
+.topic .tt{font-size:18px;color:#f4ecd8;line-height:1.35}
+.topic .tm{color:#8a8271;font-size:13px;margin-top:4px}
+.topic .tk{color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase;margin-bottom:5px}
+.post{background:#1b1710;border-left:3px solid #c9a227;padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.6;color:#e8e2d4;white-space:pre-wrap;text-align:left}
+.post.reply{border-left-color:#57491f}
+.post .who{color:#c9a227}
+.post .when{color:#8a8271;font-size:12px}
+#rtmsg,#topicmsg,#replymsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.backbtn{background:none;border:1px solid #4a3b20;border-radius:8px;color:#c9a227;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:14px}
+.backbtn:hover{border-color:#c9a227}
+.founderlink{background:none;border:none;color:#8a8271;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:6px 10px}
+.founderlink:hover{color:#c9a227}
+.founderpanel label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+#foundermsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.pullbtn{background:none;border:1px solid #7a3b2e;border-radius:8px;color:#e06c5a;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin:0 0 14px 10px}
+.pullbtn:hover{border-color:#e06c5a}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;vertical-align:middle;border:1px solid #c9a227;flex:none}
+.avatar.small{width:28px;height:28px}
+.avatar.big{width:124px;height:124px}
+.avatar.initial{display:inline-flex;align-items:center;justify-content:center;background:#1b1710;color:#c9a227;font-size:21px}
+.avatar.big.initial{font-size:52px}
+.avatar.small.initial{font-size:14px}
+.member{display:flex;gap:14px;align-items:flex-start}
+.deskpanel p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+#picmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
+.foot .verse{font-style:italic;color:#b9b09a}
+.foot a{color:#c9a227}
+.profilelink{cursor:pointer}
+.profilelink:hover{color:#c9a227;text-decoration:underline}
+.profilehead{border:1px solid #c9a227;border-radius:14px;padding:26px 18px;text-align:center;background-size:cover;background-position:center}
+.versebox{border-left:3px solid #c9a227;background:#1b1710;padding:14px 16px;margin:12px 0;text-align:left}
+.versebox .vtext{font-style:italic;font-size:17px;line-height:1.65;color:#f4ecd8}
+.versebox .vref{color:#c9a227;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+.classcard{border:1px solid #3a3527;border-left:3px solid #c9a227;border-radius:12px;background:#14110b;padding:14px 16px;margin:12px 0;text-align:left}
+.classcard .ctitle{font-size:18px;color:#f4ecd8;line-height:1.35}
+.classcard .cwhen{color:#c9a227;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+.classcard .cdesc{font-size:15px;line-height:1.65;color:#ddd5c0;margin-top:7px;white-space:pre-wrap}
+#classmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.profilepanel label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:12px 0 5px;text-align:left}
+.profilepanel input[type=color]{width:64px;height:44px;padding:4px;cursor:pointer}
+#profilemsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.quicklinks{text-align:center;margin:14px 0 4px}
+.quicklinks a{color:#c9a227;margin:0 10px}
+.editbtn{background:#c9a227;color:#141005;border:0;border-radius:999px;padding:11px 26px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit}
+.editbtn:hover{background:#e0bc45}
+.ownpic{cursor:pointer;display:inline-block;border-radius:50%}
+.ownpic:hover .avatar{border-color:#f4ecd8}
+#profileedit{border-radius:12px;transition:box-shadow .4s}
+#profileedit.toolboxflash{box-shadow:0 0 0 2px #c9a227}
+
+.infobtn{background:none;border:1px solid #4a3b20;border-radius:999px;color:#c9a227;padding:7px 16px;font-size:14px;cursor:pointer;font-family:inherit;letter-spacing:.04em}
+.infobtn:hover{border-color:#c9a227}
+.inforow{text-align:center;margin:-4px 0 16px}
+.infobox{display:none;border:1px solid #57491f;border-radius:12px;background:#14110b;padding:18px 20px;margin:0 0 18px;text-align:left}
+.infobox.open{display:block}
+.infobox h3{color:#f4ecd8;font-size:19px;font-weight:normal;margin:0 0 10px;text-align:center}
+.infobox p{font-size:15px;line-height:1.7;color:#ddd5c0;margin:0 0 12px;text-align:left}
+.infobox ol{font-size:15px;line-height:1.7;color:#ddd5c0;margin:0 0 12px;padding-left:22px}
+.infobox li{margin-bottom:7px}
+.infoclose{display:block;margin:14px auto 0;background:none;border:1px solid #4a3b20;border-radius:999px;color:#c9a227;padding:8px 22px;font-size:14px;cursor:pointer;font-family:inherit}
+.infoclose:hover{border-color:#c9a227}
+.churches p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+.churches .motto{font-style:italic;color:#c9a227;font-size:18px;margin:-4px 0 14px}
+.churchgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.churchcard{border:1px solid #3a3527;border-radius:12px;background:#14110b;padding:16px;text-align:left}
+.churchcard h3{color:#f4ecd8;font-size:19px;font-weight:normal;margin:0 0 7px}
+.churchcard p{font-size:15px;line-height:1.6;color:#cbbd9d;margin:0;text-align:left}
+.churchcard .when{color:#c9a227;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
+.churches .welcome{color:#b9b09a;font-style:italic;margin:18px auto 0;max-width:540px}
+</style><link rel="manifest" href="manifest.webmanifest?v=20261230"><meta name="theme-color" content="#0b0b10"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261230"><link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=20261230"></head><body>
+<div class="wrap">
+<div class="kicker">Elijah — Prophet of the Earth</div>
+<h1>The <span class="gold">Threshing Floor</span></h1>
+<div class="sub">The podcast. The preaching.</div>
+<div class="rule"></div>
+<div class="sig">E. the Prophet</div>
+<div style="max-width:640px;margin:18px auto 26px">
+<img src="hero.webp" alt="Elijah standing before the towers" style="width:100%;border-radius:12px;border:1px solid #3a3527;display:block">
+<div style="letter-spacing:.22em;font-size:13px;color:#c9a227;text-transform:uppercase;margin-top:20px">Apologetics Community Profile</div>
+<div style="font-size:24px;line-height:1.4;color:#f4ecd8;margin-top:10px">There has never been a time like now that we need to defend the faith.</div>
+<div style="font-style:italic;color:#b9b09a;font-size:16px;margin-top:8px">Apologists Assemble</div>
+</div>
+<a class="jumplink" href="#roundtable">Apologetics Roundtable ↓</a>
+
+<div class="panel">
+<h2>Latest from the Floor</h2>
+<div class="ep"><a href="https://youtube.com/shorts/8BGIuiPynsM"><span class="play">▶</span> Debaters, This One Is for You</a><span class="d">Tower Index</span></div>
+<div class="ep"><a href="https://youtube.com/shorts/sbtS2mKiyzQ"><span class="play">▶</span> Rewritten Scripture</a><span class="d">episode</span></div>
+<div class="ep"><a href="https://youtube.com/shorts/5sopAEfE-gg"><span class="play">▶</span> Transformation</a><span class="d">episode</span></div>
+<div class="ep"><a href="https://youtube.com/shorts/kVfrYpAayMc"><span class="play">▶</span> Repentance</a><span class="d">episode</span></div>
+</div>
+
+<div class="panel oracle">
+<h2>Ask the Reference (the Digital Oracle)</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-ask" onclick="toggleInfo('info-ask',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-ask">
+<h3>How Ask the Reference works</h3>
+<p>This is a reference for any questions. It is an AI reference answering from Scripture and the towers — the oracle is the Word; this only turns the pages fast. Bring a hard passage, a claim somebody put forth, or a question about the five-fold ministry, and get a deep dive in Scripture.</p><ol><li>Type your question in the box — or tap the microphone and say it out loud. The microphone needs Chrome on Android; allow it when the phone asks.</li><li>Tap <b>Ask</b>.</li><li>Give it a moment. The answer comes back under the box, with Scripture and, where a tower already stands on the subject, the tower named by number so you can go read it in full.</li></ol>
+<p>Ask as many questions as you need. Nothing you ask here posts anywhere — it is between you and the reference, and the Scriptures stand over every answer.</p>
+<button class="infoclose" onclick="toggleInfo('info-ask')">Close</button>
+</div>
+<p>(the programmed pastor) — reference for any questions. Ask anything doctrinal — a hard passage, the five-fold ministry, something somebody put forth — and get a deep dive in Scripture.</p>
+<div class="hint" style="margin-top:0;margin-bottom:14px">An AI reference answering from Scripture and the towers — the oracle is the Word; this only turns the pages fast.</div>
+<div class="askrow">
+<input id="question" placeholder="Ask your question...">
+<button class="mic" onclick="listen()" title="Speak">🎙</button>
+</div>
+<button class="askbtn" onclick="ask()">Ask</button>
+<div class="hint">Type it, or tap the microphone and say it.</div>
+<div id="answer"></div>
+</div>
+
+<div class="panel forge">
+<h2>The Scribe's Desk</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-forge" onclick="toggleInfo('info-forge',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-forge">
+<h3>How the Scribe's Desk works</h3>
+<p>This is the forge. Somebody puts forth a teaching against the revelation of Yeshua Jesus Christ — you bring their words here, and an assessment is forged against that doctrine, checked letter-perfect, standing with the towers.</p><ol><li><b>Your office appointment</b> is optional. If you stand in an office — apostle, prophet, pastor, teacher, evangelist — put it there. Leave it empty and the assessment still forges.</li><li><b>Author name</b> is who wrote the post you are assessing. It is optional too, but naming the author makes the assessment speak to the right person.</li><li><b>Paste the post to assess</b> — their words, as they wrote them. A screenshot's words typed or pasted in work the same. The more of the post you bring, the more there is to answer.</li><li>Tap <b>Forge assessment</b> and give it a moment.</li></ol>
+<p>What comes back is a full assessment: the doctrine named, the false witness exposed, the Messiah exalted, and Scriptural Pillars from the King James Bible standing under it. Read it through before you post it anywhere — it goes out under your name, so your eyes are the last check. Then copy it and post it where the teaching was put forth, or keep it for your own study.</p>
+<button class="infoclose" onclick="toggleInfo('info-forge')">Close</button>
+</div>
+<p>Forge an assessment of your own, checked letter-perfect, standing with the towers.</p>
+<input id="office" placeholder="Your office appointment — optional (e.g. apostle, prophet, pastor, teacher, evangelist)">
+<input id="author" placeholder="Author name — who wrote the post (optional)">
+<textarea id="post" rows="4" placeholder="Paste the post to assess"></textarea>
+<div style="text-align:center"><button class="askbtn" onclick="run()">Forge assessment</button></div>
+<div id="findings" style="margin-top:14px"></div>
+<pre id="draft"></pre>
+</div>
+
+<div class="panel community">
+<h2>Apologetics Community Profile</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-community" onclick="toggleInfo('info-community',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-community">
+<h3>How the Community Profile works</h3>
+<p>Apologists finding each other. First defense, together. Joining is free, and your profile stands in the directory so others can find you, and you can find them.</p><ol><li>Fill in the join form: your name — first and last name, or a nickname — your email, and a password of at least 8 characters. Keep that password somewhere safe; it is your key back in.</li><li>Add your office, where you stand, the lanes you answer in, and a line or two about your work. Then tap <b>Create my profile</b>.</li><li>Your profile page is yours: your picture, your office, your bio, and your <b>verse on the desk</b> — one to three verses from the King James Bible that you put up as your own. You can also set your own color and a background picture, so the page looks like you.</li><li>Already joined? Sign in below the join form with your email and password. The site remembers you on your phone, so you stay signed in.</li><li>The <b>Directory</b> under the form lists everybody who has joined. Search by name, city, or doctrine, and tap a name to open their profile.</li></ol>
+<p>Once you are in, your own Scribe's Desk appears below, and the Roundtable is open to you — bring a topic, join a discussion, answer with Scripture.</p>
+<button class="infoclose" onclick="toggleInfo('info-community')">Close</button>
+</div>
+<p style="font-style:italic;color:#c9a227;font-size:18px">Apologists Assemble</p>
+<p>Apologists finding each other. First defense, together. Join free, and your profile stands in the directory so others can find you, and you can find them.</p>
+<label>Your name</label>
+<input id="joinname" placeholder="Your name">
+<p style="font-size:14px;color:#8a8271;margin:6px 0 0">First and last name, or a nickname.</p>
+<label>Email</label>
+<input id="joinemail" type="email" placeholder="you@example.com">
+<label>Password</label>
+<input id="joinpass" type="password" placeholder="At least 8 characters">
+<label>Your office</label>
+<input id="joinoffice" placeholder="Your appointment — e.g. apostle, prophet, evangelist, pastor, teacher">
+<label>Where you stand</label>
+<input id="joinloc" placeholder="City, and where you debate or preach">
+<label>Lanes you debate</label>
+<input id="joinlanes" placeholder="Comma separated — e.g. Sacred Names, Islam, Mormonism">
+<label>About your work</label>
+<textarea id="joinbio" rows="3" placeholder="A line or two about your ministry"></textarea>
+<div style="text-align:center"><button class="askbtn" onclick="joinCommunity()">Create my profile</button></div>
+<div id="joinmsg"></div>
+<div class="rule" style="margin:22px auto"></div>
+<label>Email</label>
+<input id="signemail" type="email" placeholder="you@example.com">
+<label>Password</label>
+<input id="signpass" type="password" placeholder="Your password">
+<div style="text-align:center"><button class="askbtn" onclick="signIn()">Sign in</button></div>
+<div id="signinmsg"></div>
+<div class="rule" style="margin:22px auto"></div>
+<h2 id="directory">The Directory</h2>
+<input id="membersearch" placeholder="Search by name, city, or doctrine…" oninput="loadMembers()">
+<div id="members"></div>
+<p style="font-style:italic;color:#b9b09a;margin-top:16px">"Sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
+</div>
+
+<div class="panel deskpanel" id="deskpanel" style="display:none">
+<h2>Your Scribe's Desk</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-desk" onclick="toggleInfo('info-desk',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-desk">
+<h3>How your Scribe's Desk works</h3>
+<p>This is your desk — your profile, your picture, your place in the community. It only shows when you are signed in, and nobody else sees your controls.</p><ol><li>Tap <b>Upload a picture</b> and choose a photo from your phone. It is shrunk to fit before saving. When the preview looks right, tap <b>Save picture</b>. Your picture then shows in the directory and beside your Roundtable posts.</li><li>Tap <b>View my profile</b> to see your page the way everybody else sees it.</li><li>On your profile page, the <b>Edit my profile</b> button opens your control panel: office, where you stand, lanes, bio, your verse on the desk, your color, and your background picture. Change what you need and tap <b>Save my profile</b>.</li><li><b>Sign out</b> when you are done on a shared phone. On your own phone you can stay signed in — the site remembers you.</li></ol>
+<p>A few things stand on your page. The rest of the work goes on at the Roundtable and at the forge.</p>
+<button class="infoclose" onclick="toggleInfo('info-desk')">Close</button>
+</div>
+<p>Your profile, your picture, your desk.</p>
+<div style="text-align:center">
+<div id="deskpic"></div>
+<div id="deskname" style="font-size:21px;color:#f4ecd8;margin-top:10px"></div>
+<div id="deskmeta" style="color:#c9a227;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-top:3px"></div>
+<input id="picfile" type="file" accept="image/*" style="display:none" onchange="picChosen(event)">
+<div style="margin-top:16px">
+<button class="askbtn" onclick="document.getElementById('picfile').click()">Upload a picture</button>
+<button class="askbtn" id="picsave" style="display:none" onclick="savePicture()">Save picture</button>
+</div>
+<div id="picmsg"></div>
+<p style="font-size:14px;color:#8a8271;margin-top:14px">Choose a photo from your phone. It is shrunk to fit before saving, and shows in the directory and beside your Roundtable posts.</p>
+<button class="askbtn" onclick="if(currentProfile)openProfile(currentProfile.name)">View my profile</button>
+<button class="backbtn" onclick="deskSignOut()">Sign out</button>
+</div>
+</div>
+
+<div class="panel profilepanel" id="profilepanel" style="display:none">
+<button class="backbtn" onclick="closeProfile()">← Back</button>
+<div id="profileview"></div>
+<div id="profileedit"></div>
+<div class="quicklinks"><a href="#roundtable" onclick="closeProfile()">Apologetics Roundtable</a>·<a href="#directory" onclick="closeProfile()">The Directory</a>·<a href="#resources" onclick="return goToSection('resources')">City Resource Guide</a></div>
+</div>
+
+<div class="panel roundtable" id="roundtable">
+<h2>Apologetics Roundtable</h2>
+<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-roundtable" onclick="toggleInfo('info-roundtable',this)">ⓘ How it works</button></div>
+<div class="infobox" id="info-roundtable">
+<h3>How the Roundtable works</h3>
+<p>The community meeting center. Bring a topic, join a discussion, answer with Scripture. Every topic on the board is a discussion somebody opened; every reply is an answer standing under it.</p><ol><li>Tap a topic card to open the discussion and read what has been said. Tap a name or picture to see that person's profile.</li><li>To answer, write in the <b>Your answer</b> box and tap <b>Join the discussion</b>. Answer with Scripture — give the reference so others can read it for themselves.</li><li>To start your own, tap <b>Create a topic</b>, give it a title — the question or claim on the table — and an opening post that sets the topic. Then tap <b>Open the topic</b> and it stands on the board for the community.</li><li>Posting uses your sign-in. Join the community profile first if you have not yet; after that, the board knows your name.</li></ol>
+<p><b>Roundtable Live</b> is coming soon: request to go live, a moderator approves and sets the topic, and three boxes open — moderator and two speakers, face to face, answering with Scripture. It opens after the community gathers and the site launches. Join now and your profile will be ready when the room opens.</p>
+<button class="infoclose" onclick="toggleInfo('info-roundtable')">Close</button>
+</div>
+<p style="font-style:italic;color:#c9a227;font-size:18px">Apologists Assemble</p>
+<p>The community meeting center. Bring a topic, join a discussion, answer with Scripture.</p>
+<div id="rtboard">
+<div id="topics"><p>Loading the board…</p></div>
+<div id="rtmsg"></div>
+<div style="text-align:center;margin-top:16px"><button class="askbtn" onclick="showTopicForm()">Create a topic</button></div>
+<div id="topicform" style="display:none;margin-top:18px">
+<label>Topic title</label>
+<input id="topictitle" maxlength="140" placeholder="The question or claim on the table">
+<label>Opening post</label>
+<textarea id="topicbody" rows="4" placeholder="Set the topic. Answer with Scripture."></textarea>
+<div id="rtcreds"></div>
+<div style="text-align:center"><button class="askbtn" onclick="createTopic()">Open the topic</button></div>
+<div id="topicmsg"></div>
+</div>
+</div>
+<div id="rtdiscussion" style="display:none">
+<button class="backbtn" onclick="backToBoard()">← Back to the board</button>
+<div id="discussion"></div>
+<label>Your answer</label>
+<textarea id="replybody" rows="4" placeholder="Answer with Scripture…"></textarea>
+<div id="replycreds"></div>
+<div style="text-align:center"><button class="askbtn" onclick="postReply()">Join the discussion</button></div>
+<div id="replymsg"></div>
+</div>
+<div style="border:1px solid #57491f;border-radius:12px;background:#14110b;padding:20px 18px;margin-top:22px;text-align:center">
+<div style="letter-spacing:.22em;font-size:12px;color:#c9a227;text-transform:uppercase">Coming Soon</div>
+<h3 style="color:#f4ecd8;font-size:22px;font-weight:normal;margin:10px 0 8px">Roundtable Live — Coming Soon</h3>
+<p style="margin:0 0 14px">Request to go live. A moderator and two speakers, face to face in split boxes, answering with Scripture.</p>
+<p style="text-align:left;font-size:15px;line-height:1.7;color:#ddd5c0;margin:0 auto 14px;max-width:520px">How it will work:<br>1. Members request to go live from the Roundtable.<br>2. The moderator approves and sets the topic.<br>3. Three boxes open — moderator and two speakers — and the discussion goes live for the community.</p>
+<p style="font-size:15px;color:#b9b09a;margin:0">This opens after the community gathers and the site launches. Join now and your profile will be ready when the room opens.</p>
+</div>
+<p style="font-style:italic;color:#b9b09a;margin-top:18px">"Be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
+</div>
+
+<section class="panel churches" id="churches" aria-labelledby="churches-heading">
+<h2 id="churches-heading">Churches in the Community</h2>
+<p class="motto">Apologists Assemble</p>
+<p>This work starts local, here in Denver. With thanks to the churches doing homeless outreach in our city — and an open welcome to every church that wants to stand in this portal.</p>
+<div class="churchgrid">
+<article class="churchcard">
+<h3>Christ Body Church</h3>
+<p>1900 California St — morning food and help.</p>
+<p class="when">10am</p>
+</article>
+<article class="churchcard">
+<h3>Crossroads / Salvation Army RiNo</h3>
+<p>Helping teams serving in the morning.</p>
+<p class="when">Morning outreach — times to be posted</p>
+</article>
+<article class="churchcard">
+<h3>Father Woody's</h3>
+<p>With thanks for outreach in our city.</p>
+<p class="when">Morning outreach — times to be posted</p>
+</article>
+<article class="churchcard">
+<h3>Trinity Church</h3>
+<p>With thanks for outreach in our city.</p>
+<p class="when">Morning outreach — times to be posted</p>
+</article>
+<article class="churchcard">
+<h3>The Holy Ghost</h3>
+<p>With thanks for outreach in our city.</p>
+<p class="when">Morning outreach — times to be posted</p>
+</article>
+</div>
+<p class="welcome">Pastors and churches: join the community profile, put your church on the desk, and coordinate morning outreach with us. One block at a time, this city first.</p>
+</section>
+
+<section class="panel churches" id="resources" aria-labelledby="resources-heading">
+<h2 id="resources-heading">Resources in the City</h2>
+<p class="motto">Denver, from the ground up</p>
+<p>Starting from the ground up in Denver — where to eat, sleep, shower, get mail, and find help. And for those who want to help out: show up, serve, give.</p>
+<div class="churchgrid">
+<article class="churchcard">
+<h3>Denver Rescue Mission — “Jesus Saves”</h3>
+<p>Lawrence Street Community Center, 2222 Lawrence St, Denver, CO 80205. Meals, restrooms, day shelter, and bed sign-up; overnight shelter for men at 1130 Park Ave W, under the “Jesus Saves” sign. Chapel daily, not required for a meal or a bed.</p>
+<p class="when">7am–8pm daily · arrive before 6pm for shelter transport</p>
+<p style="margin-top:8px"><a href="tel:+13032940157" style="color:#c9a227">Call 303-294-0157</a></p>
+</article>
+<article class="churchcard">
+<h3>St. Francis Center</h3>
+<p>2323 Curtis St, Denver, CO 80205. Day center: showers, mail, storage, phones and charging, clothing, ID help, and a Denver Human Services office for food, cash, and medical assistance.</p>
+<p class="when">Mon, Tue, Thu, Fri 7am–3pm · Wed 7am–1pm · Sat–Sun 7am–2pm</p>
+<p style="margin-top:8px"><a href="tel:+13032971576" style="color:#c9a227">Call 303-297-1576</a></p>
+</article>
+<article class="churchcard">
+<h3>Samaritan House — Catholic Charities</h3>
+<p>2301 Lawrence St, Denver, CO 80205. Front door for women: overnight shelter, meals, hygiene, and emergency clothing. Catholic Charities emergency assistance — rent, utilities, food, clothing — by phone Mon–Thu 8–9am: <a href="tel:+17203771313" style="color:#c9a227">720-377-1313</a>.</p>
+<p class="when">Shelter 4:30pm–7:30am daily · arrive 4–4:30pm</p>
+<p style="margin-top:8px"><a href="tel:+13032940241" style="color:#c9a227">Call 303-294-0241</a></p>
+</article>
+<article class="churchcard">
+<h3>Father Woody's Haven of Hope</h3>
+<p>1101 W. 7th Ave, Denver, CO 80204. Restaurant-style meals — hot breakfast, hot lunch, sack lunch — private showers, laundry, clothing, mail and document safekeeping, phone and internet, case help.</p>
+<p class="when">Mon–Fri 7am–1pm · call for service times</p>
+<p style="margin-top:8px"><a href="tel:+13036070855" style="color:#c9a227">Call 303-607-0855</a></p>
+</article>
+<article class="churchcard">
+<h3>Christ's Body Ministries</h3>
+<p>850 Lincoln St, Denver, CO 80203. Daily Bread morning service: hot breakfast, clothing, showers, laundry, and pastoral care, straight from the streets.</p>
+<p class="when">Mon–Fri 7–9am</p>
+<p style="margin-top:8px"><a href="tel:+13038601272" style="color:#c9a227">Call 303-860-1272</a></p>
+</article>
+<article class="churchcard">
+<h3>Holy Ghost Church</h3>
+<p>1900 California St, Denver, CO 80202. Sandwiches given out in the morning.</p>
+<p class="when">Mon–Sat 10–10:30am</p>
+<p style="margin-top:8px"><a href="tel:+13032921556" style="color:#c9a227">Call 303-292-1556</a></p>
+</article>
+<article class="churchcard">
+<h3>Crossroads — Salvation Army</h3>
+<p>1901 29th St, Denver, CO 80216, in RiNo. Emergency shelter for men 18 and older, with meals, showers, laundry, and case managers on site.</p>
+<p class="when">Beds daily 10am–noon, first come</p>
+<p style="margin-top:8px"><a href="tel:+17203054641" style="color:#c9a227">Call 720-305-4641</a></p>
+</article>
+<article class="churchcard">
+<h3>Families — Connection Center</h3>
+<p>The Salvation Army Connection Center connects families with children to shelter and services by phone: resource navigation, housing navigation, crisis services, and referrals.</p>
+<p class="when">Mon–Fri 7am–9pm · Sat–Sun 8am–noon</p>
+<p style="margin-top:8px"><a href="tel:+13032953366" style="color:#c9a227">Call 303-295-3366</a></p>
+</article>
+<article class="churchcard">
+<h3>Not sure where to start?</h3>
+<p>Dial <a href="tel:211" style="color:#c9a227">2-1-1</a> for local help across the city, or <a href="tel:311" style="color:#c9a227">3-1-1</a> inside Denver. In a crisis, call or text <a href="tel:988" style="color:#c9a227">988</a>.</p>
+<p class="when">Free · call for times and beds</p>
+</article>
+</div>
+<p class="welcome">Know a resource that belongs here? Bring it to the Roundtable.</p>
+</section>
+
+<div class="panel founderpanel" id="founderpanel" style="display:none">
+<h2>Founder</h2>
+<div id="founderdoor">
+<p id="founderhint" style="text-align:center;font-size:15px;color:#ddd5c0"></p>
+<label>Email</label>
+<input id="founderemail" type="email" placeholder="Founder email">
+<label>Password</label>
+<input id="founderpass" type="password" placeholder="Founder password">
+<div style="text-align:center"><button class="askbtn" id="founderbtn" onclick="founderEnter()">Sign in</button></div>
+</div>
+<div id="founderinside" style="display:none">
+<p style="text-align:center;font-size:16px;color:#f4ecd8">Signed in as Elijah <span class="tag">Founder</span></p>
+<p style="text-align:center;font-size:14px;color:#8a8271">Posting at the Roundtable uses your founder sign-in. Pull a topic from inside its discussion.</p>
+<h2 style="margin-top:20px">Members — inside view</h2>
+<div id="foundermembers"></div>
+<div style="text-align:center;margin-top:16px"><button class="backbtn" onclick="founderOut()">Sign out</button></div>
+</div>
+<div id="foundermsg"></div>
+</div>
+
+<div class="foot">
+<a href="#churches" onclick="return goToSection('churches')">Churches in the Community</a> · <a href="#resources" onclick="return goToSection('resources')">City Resource Guide</a><br>
+<button class="founderlink" onclick="toggleFounder()">Founder</button><br>
+<a href="https://elijahhanavi169-tech.github.io/tower-index/">Elijah — Tower Index</a> · Advanced Apologetics Defense Guide<br>
+The Threshing Floor — Elijah, Prophet of the Earth.<br>
+The King James Bible.<br>
+<span class="verse">"Sanctify them through thy truth: thy word is truth." — John 17:17</span>
+</div>
+</div>
+<script>
+function toggleInfo(id,btn){
+ const box=document.getElementById(id);
+ if(!box)return;
+ const open=box.classList.toggle('open');
+ const row=box.previousElementSibling;
+ const b=btn||(row?row.querySelector('.infobtn'):null);
+ if(b)b.setAttribute('aria-expanded',open?'true':'false');
+ if(open)box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function ask(){
+ const a=document.getElementById('answer');
+ if(!question.value.trim()){a.textContent='Ask your question first.';return;}
+ a.textContent='Searching the Scriptures…'; a.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({question:question.value,office:office.value||null})});
+  const d=await r.json();
+  a.textContent=d.answer||'The reference is silent just now. The Scriptures stand: "Thy word is truth" (John 17:17).';
+ }catch(e){a.textContent='The reference is unreachable just now. The Scriptures stand: "Thy word is truth" (John 17:17).';}
+}
+function listen(){
+ const a=document.getElementById('answer');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){a.textContent='Voice needs Chrome on Android — type your question instead.';return;}
+ const rec=new SR(); rec.lang='en-US'; rec.interimResults=true;
+ a.textContent='Listening… speak now.';
+ rec.onresult=e=>{
+   let txt='';
+   for(const r of e.results) txt+=r[0].transcript;
+   question.value=txt;
+   if(e.results[e.results.length-1].isFinal) ask();
+ };
+ rec.onerror=e=>{
+   a.textContent = e.error==='not-allowed'
+     ? 'Microphone permission is off. Allow the microphone for this site in your browser settings, then tap again.'
+     : 'The microphone did not catch that. Tap and speak again, or type your question.';
+ };
+ rec.onend=()=>{ if(a.textContent==='Listening… speak now.') a.textContent=''; };
+ try{ rec.start(); }catch(err){ a.textContent='Tap the microphone again to speak.'; }
+}
+async function run(){
+ const dr=document.getElementById('draft'); dr.textContent='Forging…'; dr.scrollIntoView({behavior:'smooth',block:'start'});
+ const r=await fetch('/api/forge',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({author:author.value||'Sample Author',post:post.value,office:office.value||null})});
+ const d=await r.json();
+ dr.textContent=d.draft||'';
+ document.getElementById('findings').innerHTML=d.verdict?
+  d.verdict.findings.map(f=>'<div class="'+(f.ok?'pass':'fail')+'">'+(f.ok?'✓':'✗')+' '+f.rule+': '+f.detail+'</div>').join(''):'';
+}
+question.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+function profileSpan(name,inner){return '<span class="profilelink" data-profile="'+escAttr(name)+'" title="Open profile">'+inner+'</span>';}
+async function loadMembers(){
+ const q=document.getElementById('membersearch').value.trim();
+ const box=document.getElementById('members');
+ try{
+  const r=await fetch('/api/members'+(q?'?q='+encodeURIComponent(q):''));
+  const d=await r.json();
+  box.innerHTML=(d.members||[]).map(m=>
+   '<div class="member">'+profileSpan(m.name,avatarHTML(m.name,m.picture))+'<div><h3>'+profileSpan(m.name,esc(m.name))+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
+   (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:17px;color:#c9a227;line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
+   '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+   (m.bio?'<p>'+esc(m.bio)+'</p>':'')+
+   (m.lanes&&m.lanes.length?'<div>'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+   '</div></div>').join('')||'<p>No profiles match that search yet.</p>';
+ }catch(e){box.innerHTML='<p>The directory is unreachable just now.</p>';}
+}
+async function joinCommunity(){
+ const msg=document.getElementById('joinmsg'); msg.textContent='Creating your profile…';
+ try{
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({name:joinname.value,email:joinemail.value,password:joinpass.value,
+    office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
+  const d=await r.json();
+  msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile page is ready — tap your name in the directory, or View my profile at your Scribe\'s Desk.'):d.error;
+  if(d.ok){signedIn(joinemail.value.trim(),joinpass.value,d.member,false);joinpass.value='';loadMembers();}
+ }catch(e){msg.textContent='Sign-up is unreachable just now. Try again in a moment.';}
+}
+async function signIn(){
+ const msg=document.getElementById('signinmsg'); msg.textContent='Signing in…';
+ try{
+  const r=await fetch('/api/signin',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:signemail.value,password:signpass.value})});
+  const d=await r.json();
+  msg.textContent=d.ok?('Welcome back, '+d.member.name+'.'):d.error;
+  if(d.ok){signedIn(signemail.value.trim(),signpass.value,d.member,false);signpass.value='';}
+ }catch(e){msg.textContent='Sign-in is unreachable just now. Try again in a moment.';}
+}
+let rtAuth=null, rtTopicId=null, founderAuth=null, founderSetup=false;
+let currentProfile=null, pendingPicture=null;
+function when(ts){
+ if(!ts)return '';
+ const s=Math.max(0,Date.now()/1000-ts);
+ if(s<3600)return Math.max(1,Math.round(s/60))+'m ago';
+ if(s<86400)return Math.round(s/3600)+'h ago';
+ return Math.round(s/86400)+'d ago';
+}
+function credsHTML(prefix){
+ if(rtAuth)return '<p style="font-size:14px;color:#8a8271">Posting as '+esc(rtAuth.name)+(rtAuth.founder?' · Founder':'')+'</p>';
+ return '<label>Email</label><input id="'+prefix+'email" type="email" placeholder="you@example.com">'+
+  '<label>Password</label><input id="'+prefix+'pass" type="password" placeholder="Your community profile password">'+
+  '<p style="font-size:14px;color:#8a8271">Sign in with your community profile to post. No profile yet? Create one above.</p>';
+}
+function renderCreds(){
+ const a=document.getElementById('rtcreds'),b=document.getElementById('replycreds');
+ if(a)a.innerHTML=credsHTML('rt');
+ if(b)b.innerHTML=credsHTML('reply');
+}
+function getCreds(prefix){
+ if(rtAuth)return {email:rtAuth.email,password:rtAuth.password};
+ const e=document.getElementById(prefix+'email'),p=document.getElementById(prefix+'pass');
+ return {email:e?e.value.trim():'',password:p?p.value:''};
+}
+async function loadTopics(){
+ const box=document.getElementById('topics');
+ try{
+  const r=await fetch('/api/topics');
+  const d=await r.json();
+  box.innerHTML=(d.topics||[]).map(t=>
+   '<div class="topic" onclick="openTopic(\''+esc(t.id)+'\')">'+
+   '<div class="tk">Topic of discussion</div>'+
+   '<div class="tt">'+esc(t.title)+'</div>'+
+   '<div class="tm">'+profileSpan(t.author,avatarHTML(t.author,t.author_picture,'small'))+' Opened by '+profileSpan(t.author,esc(t.author))+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
+   (t.last_activity?' · last answer '+when(t.last_activity):'')+'</div></div>').join('')
+   ||'<p>No topics on the board yet. Open the first one.</p>';
+ }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
+}
+function showTopicForm(){
+ const f=document.getElementById('topicform');
+ f.style.display=f.style.display==='none'?'block':'none';
+ renderCreds();
+}
+async function createTopic(){
+ const msg=document.getElementById('topicmsg');
+ const creds=getCreds('rt');
+ if(!topictitle.value.trim()||!topicbody.value.trim()){msg.textContent='A topic needs a title and an opening post.';return;}
+ if(!creds.email||!creds.password){msg.textContent='Sign in with your community profile to open a topic.';return;}
+ msg.textContent='Opening the topic…';
+ try{
+  const r=await fetch('/api/topics',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({title:topictitle.value,body:topicbody.value,email:creds.email,password:creds.password})});
+  const d=await r.json();
+  if(d.ok){
+   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:d.topic.author,founder:!!d.topic.author_founder};
+   topictitle.value='';topicbody.value='';msg.textContent='';
+   document.getElementById('topicform').style.display='none';
+   renderCreds();loadTopics();openTopic(d.topic.id);
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The Roundtable is unreachable just now. Try again in a moment.';}
+}
+async function openTopic(id){
+ const board=document.getElementById('rtboard'),disc=document.getElementById('rtdiscussion');
+ const box=document.getElementById('discussion');
+ board.style.display='none';disc.style.display='block';
+ box.innerHTML='<p>Opening the discussion…</p>';
+ document.getElementById('roundtable').scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(id));
+  const d=await r.json();
+  if(!d.ok){box.innerHTML='<p>'+esc(d.error)+'</p>';return;}
+  rtTopicId=d.topic.id;
+  box.innerHTML=(founderAuth?'<button class="pullbtn" onclick="pullTopic()">Pull topic</button>':'')+
+   '<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
+   '<div style="font-size:24px;color:#f4ecd8;line-height:1.35;margin:6px 0">'+esc(d.topic.title)+'</div>'+
+   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+profileSpan(d.topic.author,esc(d.topic.author))+(d.topic.author_founder?' <span class="tag">Founder</span>':'')+'</div>'+
+   '<div class="post">'+profileSpan(d.topic.author,avatarHTML(d.topic.author,d.topic.author_picture,'small'))+' <span class="who">'+profileSpan(d.topic.author,esc(d.topic.author))+':</span> '+esc(d.topic.body)+'</div>'+
+   (d.topic.replies||[]).map(x=>'<div class="post reply">'+profileSpan(x.author,avatarHTML(x.author,x.picture,'small'))+' <span class="who">'+profileSpan(x.author,esc(x.author))+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
+    (x.ts?' <span class="when">· '+when(x.ts)+'</span>':'')+'</div>').join('');
+  renderCreds();
+ }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
+}
+function backToBoard(){
+ document.getElementById('rtdiscussion').style.display='none';
+ document.getElementById('rtboard').style.display='block';
+ rtTopicId=null;loadTopics();
+}
+async function postReply(){
+ const msg=document.getElementById('replymsg');
+ const creds=getCreds('reply');
+ if(!rtTopicId){msg.textContent='Open a topic first.';return;}
+ if(!replybody.value.trim()){msg.textContent='Write your answer first, then post it.';return;}
+ if(!creds.email||!creds.password){msg.textContent='Sign in with your community profile to reply.';return;}
+ msg.textContent='Posting your answer…';
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(rtTopicId)+'/replies',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({body:replybody.value,email:creds.email,password:creds.password})});
+  const d=await r.json();
+  if(d.ok){
+   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:''};
+   replybody.value='';msg.textContent='';openTopic(rtTopicId);
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The Roundtable is unreachable just now. Try again in a moment.';}
+}
+async function toggleFounder(){
+ const panel=document.getElementById('founderpanel');
+ const show=panel.style.display==='none';
+ panel.style.display=show?'block':'none';
+ if(show){
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  if(founderAuth){
+   document.getElementById('founderdoor').style.display='none';
+   document.getElementById('founderinside').style.display='block';
+   loadFounderMembers();
+  }
+  if(!founderAuth){
+   try{
+    const r=await fetch('/api/founder/status');
+    const d=await r.json();
+    founderSetup=!!d.setup_needed;
+   }catch(e){founderSetup=false;}
+   document.getElementById('founderbtn').textContent=founderSetup?'Set your founder password':'Sign in';
+   document.getElementById('founderhint').textContent=founderSetup
+    ?'First time through this door: enter your founder email and choose a password, at least 8 characters. You will use it every time after.'
+    :'Your door, Elijah. Sign in to post as founder and see the inside view.';
+  }
+ }
+}
+async function founderEnter(){
+ const msg=document.getElementById('foundermsg');
+ const email=document.getElementById('founderemail').value.trim();
+ const password=document.getElementById('founderpass').value;
+ if(!email||!password){msg.textContent='Email and password are both needed.';return;}
+ msg.textContent=founderSetup?'Setting your founder password…':'Signing in…';
+ try{
+  const r=await fetch(founderSetup?'/api/founder/setup':'/api/founder/signin',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:email,password:password})});
+  const d=await r.json();
+  if(d.ok){
+   signedIn(email,password,d.member,true);
+   document.getElementById('founderpass').value='';
+   document.getElementById('founderdoor').style.display='none';
+   document.getElementById('founderinside').style.display='block';
+   msg.textContent=founderSetup?'Founder password set. You are in, Elijah.':'Welcome in, Elijah.';
+   founderSetup=false;
+   renderCreds();loadFounderMembers();loadTopics();
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The founder door is unreachable just now. Try again in a moment.';}
+}
+async function loadFounderMembers(){
+ const box=document.getElementById('foundermembers');
+ if(!founderAuth)return;
+ box.innerHTML='<p style="text-align:center">Loading members…</p>';
+ try{
+  const r=await fetch('/api/founder/members',{headers:{
+   'X-Founder-Email':founderAuth.email,'X-Founder-Password':founderAuth.password}});
+  const d=await r.json();
+  if(!d.ok){box.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
+  box.innerHTML=(d.members||[]).map(m=>
+   '<div class="member">'+profileSpan(m.name,avatarHTML(m.name,m.picture))+'<div><h3>'+profileSpan(m.name,esc(m.name))+'</h3>'+
+   '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+   '<p>'+esc(m.email)+'</p></div></div>').join('')
+   ||'<p style="text-align:center">No member profiles yet. Yours is the first door open.</p>';
+ }catch(e){box.innerHTML='<p style="text-align:center">The inside view is unreachable just now.</p>';}
+}
+async function pullTopic(){
+ if(!founderAuth||!rtTopicId)return;
+ if(!confirm('Pull this topic off the board?'))return;
+ const msg=document.getElementById('replymsg');
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(rtTopicId),
+   {method:'DELETE',headers:{'X-Founder-Email':founderAuth.email,
+    'X-Founder-Password':founderAuth.password}});
+  const d=await r.json();
+  if(d.ok)backToBoard();
+  else msg.textContent=d.error;
+ }catch(e){msg.textContent='Pulling the topic did not go through. Try again in a moment.';}
+}
+function founderOut(){
+ founderAuth=null;
+ if(rtAuth&&rtAuth.founder)rtAuth=null;
+ currentProfile=null;pendingPicture=null;forgetAuth();renderDesk();
+ document.getElementById('founderinside').style.display='none';
+ document.getElementById('founderdoor').style.display='block';
+ document.getElementById('foundermsg').textContent='Signed out.';
+ renderCreds();loadTopics();
+}
+
+function safePic(p){
+ return (typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p))?p:'';
+}
+function avatarHTML(name,picture,size){
+ const pic=safePic(picture);
+ const cls='avatar'+(size?' '+size:'');
+ if(pic)return '<img class="'+cls+'" src="'+pic+'" alt="">';
+ const initial=(name||'?').trim().charAt(0).toUpperCase()||'?';
+ return '<span class="'+cls+' initial">'+esc(initial)+'</span>';
+}
+function rememberAuth(){
+ try{
+  if(rtAuth)localStorage.setItem('tf-auth',JSON.stringify(
+   {email:rtAuth.email,password:rtAuth.password,founder:!!rtAuth.founder}));
+ }catch(e){}
+}
+function forgetAuth(){
+ try{localStorage.removeItem('tf-auth');}catch(e){}
+}
+function signedIn(email,password,profile,founder){
+ rtAuth={email:email,password:password,name:profile.name,founder:!!founder};
+ if(founder)founderAuth={email:email,password:password};
+ currentProfile=profile;
+ rememberAuth();renderCreds();renderDesk();
+}
+function renderDesk(){
+ const panel=document.getElementById('deskpanel');
+ if(!panel)return;
+ if(!rtAuth||!currentProfile){panel.style.display='none';return;}
+ panel.style.display='block';
+ document.getElementById('deskpic').innerHTML=
+  avatarHTML(currentProfile.name,pendingPicture||currentProfile.picture,'big');
+ document.getElementById('deskname').innerHTML=esc(currentProfile.name)+
+  (currentProfile.founder?' <span class="tag">Founder</span>':'')+
+  (currentProfile.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:18px;color:#c9a227;line-height:1.3;margin-top:2px">'+esc(currentProfile.subtitle)+'</div>':'');
+ document.getElementById('deskmeta').textContent=
+  [currentProfile.office,currentProfile.location].filter(Boolean).join(' · ');
+ document.getElementById('picsave').style.display=pendingPicture?'':'none';
+}
+function deskSignOut(){
+ if(founderAuth){founderOut();return;}
+ rtAuth=null;currentProfile=null;pendingPicture=null;forgetAuth();
+ renderCreds();renderDesk();
+}
+async function picChosen(ev){
+ const file=ev.target.files&&ev.target.files[0];
+ const msg=document.getElementById('picmsg');
+ ev.target.value='';
+ if(!file)return;
+ msg.textContent='Preparing your picture…';
+ try{
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  pendingPicture=canvas.toDataURL('image/jpeg',0.85);
+  renderDesk();
+  if(viewedProfile&&isOwnProfile(viewedProfile)){renderProfile();openToolbox();}
+  else renderProfileEdit();
+  msg.textContent='Picture ready. Tap Save picture to put it on your profile.';
+  const pm=document.getElementById('profilemsg');
+  if(pm)pm.textContent='Picture ready. Tap Save picture above to put it on your profile.';
+ }catch(e){
+  msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
+ }
+}
+async function savePicture(){
+ const msg=document.getElementById('picmsg');
+ if(!rtAuth||!pendingPicture){msg.textContent='Choose a picture first.';return;}
+ msg.textContent='Saving your picture…';
+ try{
+  const r=await fetch('/api/profile/picture',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,
+    picture:pendingPicture})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;pendingPicture=null;renderDesk();
+   if(viewedProfile&&isOwnProfile(viewedProfile)){viewedProfile=d.member;renderProfile();}
+   else renderProfileEdit();
+   msg.textContent='Saved. Your picture stands in the directory and beside your posts.';
+   const pm2=document.getElementById('profilemsg');
+   if(pm2)pm2.textContent='Saved. Your picture stands in the directory and beside your posts.';
+   loadMembers();loadTopics();
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='Saving is unreachable just now. Try again in a moment.';}
+}
+async function restoreAuth(){
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem('tf-auth')||'null');}catch(e){}
+ if(!saved||!saved.email||!saved.password)return;
+ try{
+  const r=await fetch(saved.founder?'/api/founder/signin':'/api/signin',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:saved.email,password:saved.password})});
+  const d=await r.json();
+  if(d.ok)signedIn(saved.email,saved.password,d.member,!!saved.founder);
+  else forgetAuth();
+ }catch(e){}
+}
+
+
+let viewedProfile=null, pendingBackground=undefined, profileReturnY=0;
+document.addEventListener('click',function(e){
+ const el=e.target.closest?e.target.closest('[data-profile]'):null;
+ if(el){e.preventDefault();e.stopPropagation();openProfile(el.getAttribute('data-profile'));}
+},true);
+function safeAccent(a){return (typeof a==='string'&&/^#[0-9a-fA-F]{6}$/.test(a))?a:'#c9a227';}
+function isOwnProfile(m){
+ if(!rtAuth||!m)return false;
+ if(m.founder)return !!rtAuth.founder;
+ return !rtAuth.founder&&rtAuth.name===m.name;
+}
+async function openProfile(name){
+ const panel=document.getElementById('profilepanel');
+ const view=document.getElementById('profileview');
+ profileReturnY=window.scrollY;
+ panel.style.display='block';
+ view.innerHTML='<p style="text-align:center">Opening the profile…</p>';
+ document.getElementById('profileedit').innerHTML='';
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const r=await fetch('/api/profile?name='+encodeURIComponent(name));
+  const d=await r.json();
+  if(!d.ok){view.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
+  viewedProfile=d.member;pendingBackground=undefined;
+  try{history.replaceState(null,'','#profile/'+encodeURIComponent(d.member.name));}catch(e){}
+  renderProfile();
+ }catch(e){view.innerHTML='<p style="text-align:center">That profile is unreachable just now.</p>';}
+}
+function closeProfile(){
+ document.getElementById('profilepanel').style.display='none';
+ viewedProfile=null;pendingBackground=undefined;
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ window.scrollTo({top:profileReturnY,behavior:'smooth'});
+}
+function goToSection(id){
+ document.getElementById('profilepanel').style.display='none';
+ viewedProfile=null;pendingBackground=undefined;
+ const el=document.getElementById(id);
+ try{history.replaceState(null,'','#'+id);}catch(e){}
+ if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+ return false;
+}
+function renderProfile(){
+ const m=viewedProfile;if(!m)return;
+ const accent=safeAccent(m.accent);
+ const bg=safePic(m.background);
+ const headStyle='border-color:'+accent+(bg?';background-image:linear-gradient(rgba(11,11,16,.72),rgba(11,11,16,.88)),url('+bg+')':'');
+ const since=m.member_since?new Date(m.member_since*1000).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
+ const verses=(m.verses||[]).filter(v=>v&&v.ref&&v.text);
+ const own=isOwnProfile(m);
+ document.getElementById('profileview').innerHTML=
+  '<div class="profilehead" style="'+headStyle+'">'+
+  (own?'<span class="ownpic" title="Tap to change your picture" onclick="editPicture()">'+
+        avatarHTML(m.name,pendingPicture||m.picture,'big')+'</span>'+
+        '<div style="color:#8a8271;font-size:13px;margin-top:8px">Tap your picture to change it</div>'
+      :avatarHTML(m.name,m.picture,'big'))+
+  '<div style="font-size:32px;color:#f4ecd8;margin-top:12px">'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</div>'+
+  (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:20px;color:'+accent+';line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
+  '<div style="color:'+accent+';font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+  (since?'<div style="color:#8a8271;font-size:13px;margin-top:6px">Member since '+esc(since)+'</div>':'')+
+  (own?'<div style="margin-top:18px"><button class="editbtn" onclick="openToolbox()">✎ Edit my profile</button></div>':'')+
+  '</div>'+
+  (m.bio?'<p style="font-size:16px;line-height:1.65;color:#ddd5c0;text-align:center;margin:18px 0 6px">'+esc(m.bio)+'</p>':'')+
+  (m.lanes&&m.lanes.length?'<div style="text-align:center;margin:10px 0">'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+  (verses.length?'<div style="color:'+accent+';letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk</div>'+
+   verses.map(v=>'<div class="versebox" style="border-left-color:'+accent+'"><div class="vtext">"'+esc(v.text)+'"</div><div class="vref">'+esc(v.ref)+'</div></div>').join(''):'')+
+  '<div style="color:'+accent+';letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Classes</div>'+
+  ((m.classes&&m.classes.length)?m.classes.map(c=>
+   '<div class="classcard" style="border-left-color:'+accent+'"><div class="ctitle">'+esc(c.title)+'</div>'+
+   (c.when?'<div class="cwhen">'+esc(c.when)+'</div>':'')+
+   (c.description?'<div class="cdesc">'+esc(c.description)+'</div>':'')+'</div>').join('')
+   :'<p style="font-size:15px;color:#8a8271;margin:10px 0">No classes yet.</p>')+
+  '<p style="font-size:14px;color:#8a8271;text-align:center;margin-top:16px">A few things stand here. The rest of the work goes on at the Roundtable.</p>';
+ renderProfileEdit();
+}
+function openToolbox(){
+ const box=document.getElementById('profileedit');
+ if(!box||!box.innerHTML)return;
+ box.scrollIntoView({behavior:'smooth',block:'start'});
+ box.classList.add('toolboxflash');
+ setTimeout(function(){box.classList.remove('toolboxflash');},1800);
+}
+function editPicture(){
+ openToolbox();
+ const f=document.getElementById('picfile');
+ if(f)f.click();
+}
+function renderProfileEdit(){
+ const box=document.getElementById('profileedit');
+ if(!box)return;
+ const m=viewedProfile;
+ if(!m||!isOwnProfile(m)){box.innerHTML='';return;}
+ const verses=m.verses||[];
+ let verseFields='';
+ for(let i=0;i<3;i++){
+  const v=verses[i]||{ref:'',text:''};
+  verseFields+='<label>Verse '+(i+1)+' — reference</label>'+
+   '<input id="pvref'+i+'" maxlength="80" placeholder="e.g. 1 Peter 3:15" value="'+escAttr(v.ref)+'">'+
+   '<label>Verse '+(i+1)+' — words (King James)</label>'+
+   '<textarea id="pvtext'+i+'" rows="2" maxlength="700" placeholder="The verse as it stands">'+esc(v.text)+'</textarea>';
+ }
+ box.innerHTML=
+  '<div class="rule" style="margin:24px auto"></div>'+
+  '<h2>Your control panel</h2>'+
+  '<div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-control" onclick="toggleInfo(\'info-control\',this)">ⓘ How it works</button></div>'+
+  '<div class="infobox" id="info-control">'+
+  '<h3>How your control panel works</h3>'+
+  '<p>This is the toolbox for your own page. Only you see it, and only on your own profile. Set the page the way you stand, then save.</p>'+
+  '<ol>'+
+  '<li><b>Upload a picture</b> chooses a photo from your phone; it is shrunk to fit, and <b>Save picture</b> puts it up in the directory and beside your Roundtable posts.</li>'+
+  '<li><b>Your office, where you stand, lanes, and about your work</b> are the words on your profile. Keep them plain and true.</li>'+
+  '<li><b>Verse on the desk</b> is one to three verses from the King James Bible, with the reference and the words as they stand. One verse is good; sometimes the words carry over, and that is why there are three.</li>'+
+  '<li><b>Your color</b> sets the accent on your profile header. Gold is the house color; make it yours.</li>'+
+  '<li><b>Background picture</b> stands behind your name on your profile. It is shrunk to fit before saving, and you can remove it any time.</li>'+
+  '<li><b>Make a class</b> puts a class on your profile — a title, what it covers, and when it meets. Everybody who opens your profile sees it. Classes come and go as you direct: remove one whenever it has run its course.</li>'+
+  '</ol>'+
+  '<p>When it all reads right, tap <b>Save my profile</b>. Your page then stands as you set it, and you can change it again whenever you need.</p>'+
+  '<button class="infoclose" onclick="toggleInfo(\'info-control\')">Close</button>'+
+  '</div>'+
+  '<p style="text-align:center;font-size:15px;color:#ddd5c0">Your page, your desk. Set it the way you stand.</p>'+
+  '<div style="text-align:center;margin:14px 0">'+
+  '<button class="askbtn" onclick="document.getElementById(\'picfile\').click()">Upload a picture</button> '+
+  (pendingPicture?'<button class="askbtn" onclick="savePicture()">Save picture</button>':'')+
+  '</div>'+
+  '<label>Your office</label><input id="peoffice" maxlength="60" value="'+escAttr(m.office||'')+'">'+
+  '<label>Where you stand</label><input id="peloc" maxlength="120" value="'+escAttr(m.location||'')+'">'+
+  '<label>Lanes you debate</label><input id="pelanes" placeholder="Comma separated" value="'+escAttr((m.lanes||[]).join(', '))+'">'+
+  '<label>About your work</label><textarea id="pebio" rows="3" maxlength="500">'+esc(m.bio||'')+'</textarea>'+
+  '<div style="color:#c9a227;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk — one to three verses</div>'+
+  verseFields+
+  '<label>Your color</label><input id="peaccent" type="color" value="'+safeAccent(m.accent)+'">'+
+  '<p style="font-size:14px;color:#8a8271;margin:2px 0 0">The accent on your profile header. Gold is the house color; make it yours.</p>'+
+  '<label>Background picture</label>'+
+  '<input id="bgfile" type="file" accept="image/*" onchange="bgChosen(event)">'+
+  (m.background||pendingBackground?'<button class="backbtn" onclick="pendingBackground=\'\';renderProfileEdit()">Remove background</button>':'')+
+  '<p style="font-size:14px;color:#8a8271;margin:2px 0 0">Stands behind your name on your profile. Shrunk to fit before saving.</p>'+
+  '<div style="text-align:center;margin-top:18px"><button class="askbtn" onclick="saveProfile()">Save my profile</button></div>'+
+  '<div id="profilemsg"></div>'+
+  '<div class="rule" style="margin:24px auto"></div>'+
+  '<div style="color:#c9a227;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px;text-align:center">Make a class</div>'+
+  '<p style="text-align:center;font-size:15px;color:#ddd5c0">Teach from your own profile. A class you make stands on your page for everybody who checks it — and comes down whenever you remove it.</p>'+
+  ((m.classes&&m.classes.length)?m.classes.map(c=>
+   '<div class="classcard"><div class="ctitle">'+esc(c.title)+'</div>'+
+   (c.when?'<div class="cwhen">'+esc(c.when)+'</div>':'')+
+   (c.description?'<div class="cdesc">'+esc(c.description)+'</div>':'')+
+   '<div style="margin-top:10px"><button class="backbtn" style="margin:0" onclick="removeClass(\''+escAttr(c.id)+'\')">Remove class</button></div></div>').join('')
+   :'<p style="text-align:center;font-size:15px;color:#8a8271">No classes yet. Make your first one below.</p>')+
+  '<label>Class title</label><input id="classtitle" maxlength="120" placeholder="What the class is called">'+
+  '<label>What it covers</label><textarea id="classdesc" rows="3" maxlength="1000" placeholder="What you will teach, and who it is for"></textarea>'+
+  '<label>When it meets — optional</label><input id="classwhen" maxlength="120" placeholder="e.g. Tuesdays 6pm, or watch this profile">'+
+  '<div style="text-align:center;margin-top:14px"><button class="askbtn" onclick="makeClass()">Make a class</button></div>'+
+  '<div id="classmsg"></div>';
+}
+async function makeClass(){
+ const msg=document.getElementById('classmsg');
+ if(!rtAuth){if(msg)msg.textContent='Sign in first, then make your class.';return;}
+ const title=document.getElementById('classtitle').value.trim();
+ if(!title){if(msg)msg.textContent='Give your class a title first.';return;}
+ if(msg)msg.textContent='Making your class…';
+ try{
+  const r=await fetch('/api/profile/class',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,
+    title:title,
+    description:document.getElementById('classdesc').value,
+    when:document.getElementById('classwhen').value})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;
+   renderDesk();renderProfile();
+   const m2=document.getElementById('classmsg');
+   if(m2)m2.textContent='Your class stands on your profile.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Making the class is unreachable just now. Try again in a moment.';}
+}
+async function removeClass(id){
+ if(!rtAuth||!id)return;
+ if(!confirm('Remove this class from your profile?'))return;
+ const msg=document.getElementById('classmsg');
+ if(msg)msg.textContent='Removing the class…';
+ try{
+  const r=await fetch('/api/profile/class/remove',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,id:id})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;
+   renderDesk();renderProfile();
+   const m2=document.getElementById('classmsg');
+   if(m2)m2.textContent='Class removed.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Removing is unreachable just now. Try again in a moment.';}
+}
+async function bgChosen(ev){
+ const file=ev.target.files&&ev.target.files[0];
+ ev.target.value='';
+ if(!file)return;
+ const msg=document.getElementById('profilemsg');
+ if(msg)msg.textContent='Preparing your background…';
+ try{
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  pendingBackground=canvas.toDataURL('image/jpeg',0.8);
+  renderProfileEdit();
+  const m2=document.getElementById('profilemsg');
+  if(m2)m2.textContent='Background ready. Tap Save my profile to put it up.';
+ }catch(e){
+  if(msg)msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
+ }
+}
+async function saveProfile(){
+ const msg=document.getElementById('profilemsg');
+ if(!rtAuth){if(msg)msg.textContent='Sign in first, then save your profile.';return;}
+ const verses=[];
+ for(let i=0;i<3;i++){
+  const ref=document.getElementById('pvref'+i).value.trim();
+  const text=document.getElementById('pvtext'+i).value.trim();
+  if(ref||text)verses.push({ref:ref,text:text});
+ }
+ const body={email:rtAuth.email,password:rtAuth.password,
+  office:document.getElementById('peoffice').value,
+  location:document.getElementById('peloc').value,
+  lanes:document.getElementById('pelanes').value,
+  bio:document.getElementById('pebio').value,
+  verses:verses,
+  accent:document.getElementById('peaccent').value};
+ if(pendingBackground!==undefined)body.background=pendingBackground;
+ if(msg)msg.textContent='Saving your profile…';
+ try{
+  const r=await fetch('/api/profile/update',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;pendingBackground=undefined;
+   renderDesk();renderProfile();loadMembers();
+   const m2=document.getElementById('profilemsg');
+   if(m2)m2.textContent='Saved. Your profile stands as you set it.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Saving is unreachable just now. Try again in a moment.';}
+}
+
+loadMembers();
+loadTopics();
+renderCreds();
+restoreAuth();
+if(location.hash.indexOf('#profile/')===0){
+ openProfile(decodeURIComponent(location.hash.slice(9)));
+}
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;
+const b=document.createElement('button');b.textContent="Install The Threshing Floor app";
+b.style.cssText='position:fixed;bottom:16px;right:16px;background:#c9a227;color:#0b0b10;border:none;border-radius:8px;padding:12px 18px;font-size:15px;font-weight:bold;z-index:99';
+b.onclick=()=>{dp.prompt();b.remove();};document.body.append(b);});</script>
+</body></html>
