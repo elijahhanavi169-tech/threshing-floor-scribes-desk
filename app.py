@@ -1,6 +1,6 @@
 """Web UI: stdlib http server + single HTML page. Dark/gold.
 Run: python3 app.py  ->  http://localhost:8765"""
-import hashlib, hmac, json, os, re, secrets, time
+import base64, hashlib, hmac, json, os, re, secrets, time
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -51,13 +51,19 @@ def _load_members(mem):
     # Dedupe by email, newest record wins.
     by_email = {}
     for m in members:
-        by_email[m["email"].lower()] = m
+        key = m["email"].lower()
+        old = by_email.get(key)
+        if old is None or float(m.get("ts") or 0) >= float(old.get("ts") or 0):
+            by_email[key] = m
     return list(by_email.values())
 
 def _public_member(m):
-    return {"name": m.get("name", ""), "office": m.get("office", ""),
-            "location": m.get("location", ""), "bio": m.get("bio", ""),
-            "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
+    out = {"name": m.get("name", ""), "office": m.get("office", ""),
+           "location": m.get("location", ""), "bio": m.get("bio", ""),
+           "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
+    if m.get("picture"):
+        out["picture"] = m["picture"]
+    return out
 
 def _verify_member(mem, email, password):
     """Return the member record when email+password match, else None."""
@@ -102,7 +108,9 @@ def _load_founder(mem):
         except Exception:
             continue
         if isinstance(f, dict) and f.get("email") and f.get("hash"):
-            founder = f
+            if (founder is None or float(f.get("ts") or 0)
+                    >= float(founder.get("ts") or 0)):
+                founder = f
     return founder
 
 def _verify_founder(mem, email, password):
@@ -125,6 +133,69 @@ def _verify_poster(mem, email, password):
     if member is not None:
         return {"name": member.get("name", ""), "founder": False}
     return None
+
+def _founder_public(mem=None):
+    out = dict(FOUNDER)
+    if mem is not None:
+        f = _load_founder(mem)
+        if f and f.get("picture"):
+            out["picture"] = f["picture"]
+    return out
+
+# ---- Profile pictures ----
+# A member's chosen picture rides on their member record (the founder's
+# on the founder record) as a small data URL in the same external store,
+# so it survives redeploys. The page shrinks phone photos to 512px JPEG
+# before sending; the cap below keeps records small enough for the store
+# and for the directory/board responses that carry the picture.
+PICTURE_RE = re.compile(
+    r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$")
+MAX_PICTURE_BYTES = 400 * 1024
+PICTURE_MAGIC = {"jpeg": (b"\xff\xd8\xff",),
+                 "png": (b"\x89PNG\r\n\x1a\n",)}
+
+def _validate_picture(value):
+    """Return (data_url, None) or (None, plain error message)."""
+    value = str(value or "").strip()
+    m = PICTURE_RE.match(value)
+    if not m:
+        return None, ("That picture did not come through as an image. "
+                      "Choose a photo and try again.")
+    try:
+        raw = base64.b64decode(m.group(2), validate=True)
+    except Exception:
+        return None, ("That picture did not come through as an image. "
+                      "Choose a photo and try again.")
+    if len(raw) > MAX_PICTURE_BYTES:
+        return None, ("That photo is too large to save here. "
+                      "Use a smaller photo and try again.")
+    kind = m.group(1)
+    if kind == "webp":
+        ok = len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    else:
+        ok = any(raw.startswith(magic) for magic in PICTURE_MAGIC[kind])
+    if not ok:
+        return None, ("That picture did not come through as an image. "
+                      "Choose a photo and try again.")
+    return value, None
+
+def _picture_map(mem):
+    """(member pictures by lowercase name, founder picture)."""
+    pics = {}
+    for m in sorted(_load_members(mem),
+                    key=lambda m: float(m.get("ts") or 0)):
+        if m.get("picture"):
+            pics[m.get("name", "").lower()] = m["picture"]
+    f = _load_founder(mem)
+    return pics, (f.get("picture", "") if f else "")
+
+def _author_picture(pics, name, founder):
+    if pics is None:
+        return ""
+    member_pics, founder_pic = pics
+    if founder:
+        return founder_pic
+    return member_pics.get(str(name or "").lower(), "")
 
 # ---- Apologetics Roundtable ----
 # Topics (with replies embedded) live in the same external memory store
@@ -199,20 +270,32 @@ def _ensure_topics(mem):
             pass
     return _load_topics(mem)
 
-def _topic_summary(t):
-    return {"id": t["id"], "title": t["title"], "author": t["author"],
-            "author_founder": bool(t.get("author_founder")),
-            "reply_count": len(t["replies"]), "ts": t["ts"],
-            "last_activity": t["last_activity"]}
+def _topic_summary(t, pics=None):
+    out = {"id": t["id"], "title": t["title"], "author": t["author"],
+           "author_founder": bool(t.get("author_founder")),
+           "reply_count": len(t["replies"]), "ts": t["ts"],
+           "last_activity": t["last_activity"]}
+    pic = _author_picture(pics, t["author"], out["author_founder"])
+    if pic:
+        out["author_picture"] = pic
+    return out
 
-def _topic_full(t):
-    out = _topic_summary(t)
+def _topic_full(t, pics=None):
+    out = _topic_summary(t, pics)
     out["body"] = t["body"]
-    out["replies"] = [{"author": r.get("author", ""),
-                       "founder": bool(r.get("founder")),
-                       "body": r.get("body", ""),
-                       "ts": float(r.get("ts") or 0)}
-                      for r in t["replies"] if isinstance(r, dict)]
+    replies = []
+    for r in t["replies"]:
+        if not isinstance(r, dict):
+            continue
+        row = {"author": r.get("author", ""),
+               "founder": bool(r.get("founder")),
+               "body": r.get("body", ""),
+               "ts": float(r.get("ts") or 0)}
+        pic = _author_picture(pics, row["author"], row["founder"])
+        if pic:
+            row["picture"] = pic
+        replies.append(row)
+    out["replies"] = replies
     return out
 
 HTML = (Path(__file__).parent / "static" / "index.html").read_text()
@@ -288,8 +371,8 @@ class Handler(BaseHTTPRequestHandler):
             q = (parse_qs(urlparse(self.path).query).get("q", [""])[0] or "").lower()
             mem, backend = open_memory()
             members = [_public_member(m) for m in _load_members(mem)]
-            if not any(m["name"].lower() == FOUNDER["name"].lower() for m in members):
-                members.insert(0, dict(FOUNDER))
+            if not any(m["founder"] for m in members):
+                members.insert(0, _founder_public(mem))
             if q:
                 members = [m for m in members if q in " ".join(
                     [m["name"], m["office"], m["location"], m["bio"]]
@@ -299,13 +382,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/topics":
             mem, backend = open_memory()
             topics = _ensure_topics(mem)
-            return self._json({"topics": [_topic_summary(t) for t in topics]})
+            pics = _picture_map(mem)
+            return self._json({"topics": [_topic_summary(t, pics)
+                                          for t in topics]})
         m_topic = re.fullmatch(r"/api/topics/([A-Za-z0-9\-]+)", path)
         if m_topic:
             mem, backend = open_memory()
+            pics = _picture_map(mem)
             for t in _ensure_topics(mem):
                 if t["id"] == m_topic.group(1):
-                    return self._json({"ok": True, "topic": _topic_full(t)})
+                    return self._json({"ok": True,
+                                       "topic": _topic_full(t, pics)})
             return self._json({"ok": False,
                 "error": "That topic is not on the board."})
         if self.path == "/api/state":
@@ -360,13 +447,13 @@ class Handler(BaseHTTPRequestHandler):
                                        "hash": digest, "ts": time.time()}),
                            {"marker": "founder"})
             return self._json({"ok": True, "founder": True,
-                               "member": dict(FOUNDER)})
+                               "member": _founder_public(mem)})
         if self.path == "/api/founder/signin":
             mem, backend = open_memory()
             if _verify_founder(mem, data.get("email"),
                                data.get("password")):
                 return self._json({"ok": True, "founder": True,
-                                   "member": dict(FOUNDER)})
+                                   "member": _founder_public(mem)})
             return self._json({"ok": False,
                 "error": "Email or password did not match. Try again."})
         if self.path == "/api/signup":
@@ -415,6 +502,40 @@ class Handler(BaseHTTPRequestHandler):
                     break
             return self._json({"ok": False,
                 "error": "Email or password did not match. Try again."})
+        if self.path == "/api/profile/picture":
+            email = str(data.get("email", "")).strip().lower()[:160]
+            password = str(data.get("password", ""))
+            picture, error = _validate_picture(data.get("picture"))
+            if error:
+                return self._json({"ok": False, "error": error})
+            mem, backend = open_memory()
+            if email == _founder_email():
+                if not _verify_founder(mem, email, password):
+                    return self._json({"ok": False,
+                        "error": "Sign in first, then save your picture."})
+                f = _load_founder(mem)
+                mem.add_memory("founder",
+                               json.dumps({"email": f["email"],
+                                           "salt": f["salt"],
+                                           "hash": f["hash"],
+                                           "picture": picture,
+                                           "ts": time.time()}),
+                               {"marker": "founder"})
+                member = dict(FOUNDER)
+                member["picture"] = picture
+                return self._json({"ok": True, "founder": True,
+                                   "member": member})
+            member = _verify_member(mem, email, password)
+            if member is None:
+                return self._json({"ok": False,
+                    "error": "Sign in first, then save your picture."})
+            updated = dict(member)
+            updated["picture"] = picture
+            updated["ts"] = time.time()
+            mem.add_memory("member", json.dumps(updated),
+                           {"email": email, "marker": "member"})
+            return self._json({"ok": True,
+                               "member": _public_member(updated)})
         if self.path == "/api/topics":
             title = str(data.get("title", "")).strip()[:140]
             body = str(data.get("body", "")).strip()[:4000]
@@ -433,7 +554,9 @@ class Handler(BaseHTTPRequestHandler):
                      "author_founder": poster["founder"], "body": body,
                      "replies": [], "ts": now, "last_activity": now}
             _save_topic(mem, topic)
-            return self._json({"ok": True, "topic": _topic_full(topic)})
+            return self._json({"ok": True,
+                               "topic": _topic_full(topic,
+                                                    _picture_map(mem))})
         m_reply = re.fullmatch(r"/api/topics/([A-Za-z0-9\-]+)/replies",
                                urlparse(self.path).path)
         if m_reply:
@@ -456,7 +579,9 @@ class Handler(BaseHTTPRequestHandler):
                          "ts": now})
                     t["last_activity"] = now
                     _save_topic(mem, t)
-                    return self._json({"ok": True, "topic": _topic_full(t)})
+                    return self._json({"ok": True,
+                                       "topic": _topic_full(
+                                           t, _picture_map(mem))})
             return self._json({"ok": False,
                 "error": "That topic is not on the board."})
         if self.path == "/api/visit":
