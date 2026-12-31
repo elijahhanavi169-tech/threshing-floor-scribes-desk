@@ -55,6 +55,12 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 #rtmsg,#topicmsg,#replymsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .backbtn{background:none;border:1px solid #4a3b20;border-radius:8px;color:#c9a227;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:14px}
 .backbtn:hover{border-color:#c9a227}
+.founderlink{background:none;border:none;color:#8a8271;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:6px 10px}
+.founderlink:hover{color:#c9a227}
+.founderpanel label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:10px 0 5px}
+#foundermsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.pullbtn{background:none;border:1px solid #7a3b2e;border-radius:8px;color:#e06c5a;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin:0 0 14px 10px}
+.pullbtn:hover{border-color:#e06c5a}
 .foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
 .foot .verse{font-style:italic;color:#b9b09a}
 .foot a{color:#c9a227}
@@ -168,7 +174,28 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <p style="font-style:italic;color:#b9b09a;margin-top:18px">"Be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
 </div>
 
+<div class="panel founderpanel" id="founderpanel" style="display:none">
+<h2>Founder</h2>
+<div id="founderdoor">
+<p id="founderhint" style="text-align:center;font-size:15px;color:#ddd5c0"></p>
+<label>Email</label>
+<input id="founderemail" type="email" placeholder="Founder email">
+<label>Password</label>
+<input id="founderpass" type="password" placeholder="Founder password">
+<div style="text-align:center"><button class="askbtn" id="founderbtn" onclick="founderEnter()">Sign in</button></div>
+</div>
+<div id="founderinside" style="display:none">
+<p style="text-align:center;font-size:16px;color:#f4ecd8">Signed in as Elijah Rain <span class="tag">Founder</span></p>
+<p style="text-align:center;font-size:14px;color:#8a8271">Posting at the Roundtable uses your founder sign-in. Pull a topic from inside its discussion.</p>
+<h2 style="margin-top:20px">Members — inside view</h2>
+<div id="foundermembers"></div>
+<div style="text-align:center;margin-top:16px"><button class="backbtn" onclick="founderOut()">Sign out</button></div>
+</div>
+<div id="foundermsg"></div>
+</div>
+
 <div class="foot">
+<button class="founderlink" onclick="toggleFounder()">Founder</button><br>
 <a href="https://elijahhanavi169-tech.github.io/tower-index/">Elijah — Tower Index</a> · Advanced Apologetics Defense Guide<br>
 The Threshing Floor — Elijah Rain, Prophet of the Earth.<br>
 The King James Bible.<br>
@@ -253,7 +280,7 @@ async function signIn(){
   if(d.ok){rtAuth={email:signemail.value.trim(),password:signpass.value,name:d.member.name};signpass.value='';renderCreds();}
  }catch(e){msg.textContent='Sign-in is unreachable just now. Try again in a moment.';}
 }
-let rtAuth=null, rtTopicId=null;
+let rtAuth=null, rtTopicId=null, founderAuth=null, founderSetup=false;
 function when(ts){
  if(!ts)return '';
  const s=Math.max(0,Date.now()/1000-ts);
@@ -262,7 +289,7 @@ function when(ts){
  return Math.round(s/86400)+'d ago';
 }
 function credsHTML(prefix){
- if(rtAuth)return '<p style="font-size:14px;color:#8a8271">Posting as '+esc(rtAuth.name)+'</p>';
+ if(rtAuth)return '<p style="font-size:14px;color:#8a8271">Posting as '+esc(rtAuth.name)+(rtAuth.founder?' · Founder':'')+'</p>';
  return '<label>Email</label><input id="'+prefix+'email" type="email" placeholder="you@example.com">'+
   '<label>Password</label><input id="'+prefix+'pass" type="password" placeholder="Your community profile password">'+
   '<p style="font-size:14px;color:#8a8271">Sign in with your community profile to post. No profile yet? Create one above.</p>';
@@ -286,7 +313,7 @@ async function loadTopics(){
    '<div class="topic" onclick="openTopic(\''+esc(t.id)+'\')">'+
    '<div class="tk">Topic of discussion</div>'+
    '<div class="tt">'+esc(t.title)+'</div>'+
-   '<div class="tm">Opened by '+esc(t.author)+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
+   '<div class="tm">Opened by '+esc(t.author)+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
    (t.last_activity?' · last answer '+when(t.last_activity):'')+'</div></div>').join('')
    ||'<p>No topics on the board yet. Open the first one.</p>';
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -307,7 +334,7 @@ async function createTopic(){
    body:JSON.stringify({title:topictitle.value,body:topicbody.value,email:creds.email,password:creds.password})});
   const d=await r.json();
   if(d.ok){
-   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:d.topic.author};
+   if(!rtAuth)rtAuth={email:creds.email,password:creds.password,name:d.topic.author,founder:!!d.topic.author_founder};
    topictitle.value='';topicbody.value='';msg.textContent='';
    document.getElementById('topicform').style.display='none';
    renderCreds();loadTopics();openTopic(d.topic.id);
@@ -325,11 +352,12 @@ async function openTopic(id){
   const d=await r.json();
   if(!d.ok){box.innerHTML='<p>'+esc(d.error)+'</p>';return;}
   rtTopicId=d.topic.id;
-  box.innerHTML='<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
+  box.innerHTML=(founderAuth?'<button class="pullbtn" onclick="pullTopic()">Pull topic</button>':'')+
+   '<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
    '<div style="font-size:24px;color:#f4ecd8;line-height:1.35;margin:6px 0">'+esc(d.topic.title)+'</div>'+
-   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+esc(d.topic.author)+'</div>'+
+   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+esc(d.topic.author)+(d.topic.author_founder?' <span class="tag">Founder</span>':'')+'</div>'+
    '<div class="post"><span class="who">'+esc(d.topic.author)+':</span> '+esc(d.topic.body)+'</div>'+
-   (d.topic.replies||[]).map(x=>'<div class="post reply"><span class="who">'+esc(x.author)+':</span> '+esc(x.body)+
+   (d.topic.replies||[]).map(x=>'<div class="post reply"><span class="who">'+esc(x.author)+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
     (x.ts?' <span class="when">· '+when(x.ts)+'</span>':'')+'</div>').join('');
   renderCreds();
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -357,6 +385,86 @@ async function postReply(){
   }else msg.textContent=d.error;
  }catch(e){msg.textContent='The Roundtable is unreachable just now. Try again in a moment.';}
 }
+async function toggleFounder(){
+ const panel=document.getElementById('founderpanel');
+ const show=panel.style.display==='none';
+ panel.style.display=show?'block':'none';
+ if(show){
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!founderAuth){
+   try{
+    const r=await fetch('/api/founder/status');
+    const d=await r.json();
+    founderSetup=!!d.setup_needed;
+   }catch(e){founderSetup=false;}
+   document.getElementById('founderbtn').textContent=founderSetup?'Set your founder password':'Sign in';
+   document.getElementById('founderhint').textContent=founderSetup
+    ?'First time through this door: enter your founder email and choose a password, at least 8 characters. You will use it every time after.'
+    :'Your door, Elijah. Sign in to post as founder and see the inside view.';
+  }
+ }
+}
+async function founderEnter(){
+ const msg=document.getElementById('foundermsg');
+ const email=document.getElementById('founderemail').value.trim();
+ const password=document.getElementById('founderpass').value;
+ if(!email||!password){msg.textContent='Email and password are both needed.';return;}
+ msg.textContent=founderSetup?'Setting your founder password…':'Signing in…';
+ try{
+  const r=await fetch(founderSetup?'/api/founder/setup':'/api/founder/signin',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:email,password:password})});
+  const d=await r.json();
+  if(d.ok){
+   founderAuth={email:email,password:password};
+   rtAuth={email:email,password:password,name:'Elijah Rain',founder:true};
+   document.getElementById('founderpass').value='';
+   document.getElementById('founderdoor').style.display='none';
+   document.getElementById('founderinside').style.display='block';
+   msg.textContent=founderSetup?'Founder password set. You are in, Elijah.':'Welcome in, Elijah.';
+   founderSetup=false;
+   renderCreds();loadFounderMembers();loadTopics();
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='The founder door is unreachable just now. Try again in a moment.';}
+}
+async function loadFounderMembers(){
+ const box=document.getElementById('foundermembers');
+ if(!founderAuth)return;
+ box.innerHTML='<p style="text-align:center">Loading members…</p>';
+ try{
+  const r=await fetch('/api/founder/members',{headers:{
+   'X-Founder-Email':founderAuth.email,'X-Founder-Password':founderAuth.password}});
+  const d=await r.json();
+  if(!d.ok){box.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
+  box.innerHTML=(d.members||[]).map(m=>
+   '<div class="member"><h3>'+esc(m.name)+'</h3>'+
+   '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+   '<p>'+esc(m.email)+'</p></div>').join('')
+   ||'<p style="text-align:center">No member profiles yet. Yours is the first door open.</p>';
+ }catch(e){box.innerHTML='<p style="text-align:center">The inside view is unreachable just now.</p>';}
+}
+async function pullTopic(){
+ if(!founderAuth||!rtTopicId)return;
+ if(!confirm('Pull this topic off the board?'))return;
+ const msg=document.getElementById('replymsg');
+ try{
+  const r=await fetch('/api/topics/'+encodeURIComponent(rtTopicId),
+   {method:'DELETE',headers:{'X-Founder-Email':founderAuth.email,
+    'X-Founder-Password':founderAuth.password}});
+  const d=await r.json();
+  if(d.ok)backToBoard();
+  else msg.textContent=d.error;
+ }catch(e){msg.textContent='Pulling the topic did not go through. Try again in a moment.';}
+}
+function founderOut(){
+ founderAuth=null;
+ if(rtAuth&&rtAuth.founder)rtAuth=null;
+ document.getElementById('founderinside').style.display='none';
+ document.getElementById('founderdoor').style.display='block';
+ document.getElementById('foundermsg').textContent='Signed out.';
+ renderCreds();loadTopics();
+}
+
 loadMembers();
 loadTopics();
 renderCreds();
