@@ -61,6 +61,15 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 #foundermsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .pullbtn{background:none;border:1px solid #7a3b2e;border-radius:8px;color:#e06c5a;padding:9px 18px;font-size:15px;cursor:pointer;font-family:inherit;margin:0 0 14px 10px}
 .pullbtn:hover{border-color:#e06c5a}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;vertical-align:middle;border:1px solid #c9a227;flex:none}
+.avatar.small{width:28px;height:28px}
+.avatar.big{width:124px;height:124px}
+.avatar.initial{display:inline-flex;align-items:center;justify-content:center;background:#1b1710;color:#c9a227;font-size:21px}
+.avatar.big.initial{font-size:52px}
+.avatar.small.initial{font-size:14px}
+.member{display:flex;gap:14px;align-items:flex-start}
+.deskpanel p{font-size:16px;line-height:1.65;color:#ddd5c0;margin:0 0 16px;text-align:center}
+#picmsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
 .foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
 .foot .verse{font-style:italic;color:#b9b09a}
 .foot a{color:#c9a227}
@@ -143,6 +152,24 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <input id="membersearch" placeholder="Search by name, city, or doctrine…" oninput="loadMembers()">
 <div id="members"></div>
 <p style="font-style:italic;color:#b9b09a;margin-top:16px">"Sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
+</div>
+
+<div class="panel deskpanel" id="deskpanel" style="display:none">
+<h2>Your Scribe's Desk</h2>
+<p>Your profile, your picture, your desk.</p>
+<div style="text-align:center">
+<div id="deskpic"></div>
+<div id="deskname" style="font-size:21px;color:#f4ecd8;margin-top:10px"></div>
+<div id="deskmeta" style="color:#c9a227;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-top:3px"></div>
+<input id="picfile" type="file" accept="image/*" style="display:none" onchange="picChosen(event)">
+<div style="margin-top:16px">
+<button class="askbtn" onclick="document.getElementById('picfile').click()">Upload a picture</button>
+<button class="askbtn" id="picsave" style="display:none" onclick="savePicture()">Save picture</button>
+</div>
+<div id="picmsg"></div>
+<p style="font-size:14px;color:#8a8271;margin-top:14px">Choose a photo from your phone. It is shrunk to fit before saving, and shows in the directory and beside your Roundtable posts.</p>
+<button class="backbtn" onclick="deskSignOut()">Sign out</button>
+</div>
 </div>
 
 <div class="panel roundtable" id="roundtable">
@@ -260,11 +287,11 @@ async function loadMembers(){
   const r=await fetch('/api/members'+(q?'?q='+encodeURIComponent(q):''));
   const d=await r.json();
   box.innerHTML=(d.members||[]).map(m=>
-   '<div class="member"><h3>'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
+   '<div class="member">'+avatarHTML(m.name,m.picture)+'<div><h3>'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
    '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
    (m.bio?'<p>'+esc(m.bio)+'</p>':'')+
    (m.lanes&&m.lanes.length?'<div>'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
-   '</div>').join('')||'<p>No profiles match that search yet.</p>';
+   '</div></div>').join('')||'<p>No profiles match that search yet.</p>';
  }catch(e){box.innerHTML='<p>The directory is unreachable just now.</p>';}
 }
 async function joinCommunity(){
@@ -275,7 +302,7 @@ async function joinCommunity(){
     office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
   const d=await r.json();
   msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile stands in the directory.'):d.error;
-  if(d.ok){rtAuth={email:joinemail.value.trim(),password:joinpass.value,name:d.member.name};joinpass.value='';loadMembers();renderCreds();}
+  if(d.ok){signedIn(joinemail.value.trim(),joinpass.value,d.member,false);joinpass.value='';loadMembers();}
  }catch(e){msg.textContent='Sign-up is unreachable just now. Try again in a moment.';}
 }
 async function signIn(){
@@ -285,10 +312,11 @@ async function signIn(){
    body:JSON.stringify({email:signemail.value,password:signpass.value})});
   const d=await r.json();
   msg.textContent=d.ok?('Welcome back, '+d.member.name+'.'):d.error;
-  if(d.ok){rtAuth={email:signemail.value.trim(),password:signpass.value,name:d.member.name};signpass.value='';renderCreds();}
+  if(d.ok){signedIn(signemail.value.trim(),signpass.value,d.member,false);signpass.value='';}
  }catch(e){msg.textContent='Sign-in is unreachable just now. Try again in a moment.';}
 }
 let rtAuth=null, rtTopicId=null, founderAuth=null, founderSetup=false;
+let currentProfile=null, pendingPicture=null;
 function when(ts){
  if(!ts)return '';
  const s=Math.max(0,Date.now()/1000-ts);
@@ -321,7 +349,7 @@ async function loadTopics(){
    '<div class="topic" onclick="openTopic(\''+esc(t.id)+'\')">'+
    '<div class="tk">Topic of discussion</div>'+
    '<div class="tt">'+esc(t.title)+'</div>'+
-   '<div class="tm">Opened by '+esc(t.author)+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
+   '<div class="tm">'+avatarHTML(t.author,t.author_picture,'small')+' Opened by '+esc(t.author)+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
    (t.last_activity?' · last answer '+when(t.last_activity):'')+'</div></div>').join('')
    ||'<p>No topics on the board yet. Open the first one.</p>';
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -364,8 +392,8 @@ async function openTopic(id){
    '<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
    '<div style="font-size:24px;color:#f4ecd8;line-height:1.35;margin:6px 0">'+esc(d.topic.title)+'</div>'+
    '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+esc(d.topic.author)+(d.topic.author_founder?' <span class="tag">Founder</span>':'')+'</div>'+
-   '<div class="post"><span class="who">'+esc(d.topic.author)+':</span> '+esc(d.topic.body)+'</div>'+
-   (d.topic.replies||[]).map(x=>'<div class="post reply"><span class="who">'+esc(x.author)+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
+   '<div class="post">'+avatarHTML(d.topic.author,d.topic.author_picture,'small')+' <span class="who">'+esc(d.topic.author)+':</span> '+esc(d.topic.body)+'</div>'+
+   (d.topic.replies||[]).map(x=>'<div class="post reply">'+avatarHTML(x.author,x.picture,'small')+' <span class="who">'+esc(x.author)+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
     (x.ts?' <span class="when">· '+when(x.ts)+'</span>':'')+'</div>').join('');
   renderCreds();
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -399,6 +427,11 @@ async function toggleFounder(){
  panel.style.display=show?'block':'none';
  if(show){
   panel.scrollIntoView({behavior:'smooth',block:'start'});
+  if(founderAuth){
+   document.getElementById('founderdoor').style.display='none';
+   document.getElementById('founderinside').style.display='block';
+   loadFounderMembers();
+  }
   if(!founderAuth){
    try{
     const r=await fetch('/api/founder/status');
@@ -424,8 +457,7 @@ async function founderEnter(){
     body:JSON.stringify({email:email,password:password})});
   const d=await r.json();
   if(d.ok){
-   founderAuth={email:email,password:password};
-   rtAuth={email:email,password:password,name:'Elijah Rain',founder:true};
+   signedIn(email,password,d.member,true);
    document.getElementById('founderpass').value='';
    document.getElementById('founderdoor').style.display='none';
    document.getElementById('founderinside').style.display='block';
@@ -445,9 +477,9 @@ async function loadFounderMembers(){
   const d=await r.json();
   if(!d.ok){box.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
   box.innerHTML=(d.members||[]).map(m=>
-   '<div class="member"><h3>'+esc(m.name)+'</h3>'+
+   '<div class="member">'+avatarHTML(m.name,m.picture)+'<div><h3>'+esc(m.name)+'</h3>'+
    '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
-   '<p>'+esc(m.email)+'</p></div>').join('')
+   '<p>'+esc(m.email)+'</p></div></div>').join('')
    ||'<p style="text-align:center">No member profiles yet. Yours is the first door open.</p>';
  }catch(e){box.innerHTML='<p style="text-align:center">The inside view is unreachable just now.</p>';}
 }
@@ -467,15 +499,114 @@ async function pullTopic(){
 function founderOut(){
  founderAuth=null;
  if(rtAuth&&rtAuth.founder)rtAuth=null;
+ currentProfile=null;pendingPicture=null;forgetAuth();renderDesk();
  document.getElementById('founderinside').style.display='none';
  document.getElementById('founderdoor').style.display='block';
  document.getElementById('foundermsg').textContent='Signed out.';
  renderCreds();loadTopics();
 }
 
+function safePic(p){
+ return (typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p))?p:'';
+}
+function avatarHTML(name,picture,size){
+ const pic=safePic(picture);
+ const cls='avatar'+(size?' '+size:'');
+ if(pic)return '<img class="'+cls+'" src="'+pic+'" alt="">';
+ const initial=(name||'?').trim().charAt(0).toUpperCase()||'?';
+ return '<span class="'+cls+' initial">'+esc(initial)+'</span>';
+}
+function rememberAuth(){
+ try{
+  if(rtAuth)localStorage.setItem('tf-auth',JSON.stringify(
+   {email:rtAuth.email,password:rtAuth.password,founder:!!rtAuth.founder}));
+ }catch(e){}
+}
+function forgetAuth(){
+ try{localStorage.removeItem('tf-auth');}catch(e){}
+}
+function signedIn(email,password,profile,founder){
+ rtAuth={email:email,password:password,name:profile.name,founder:!!founder};
+ if(founder)founderAuth={email:email,password:password};
+ currentProfile=profile;
+ rememberAuth();renderCreds();renderDesk();
+}
+function renderDesk(){
+ const panel=document.getElementById('deskpanel');
+ if(!panel)return;
+ if(!rtAuth||!currentProfile){panel.style.display='none';return;}
+ panel.style.display='block';
+ document.getElementById('deskpic').innerHTML=
+  avatarHTML(currentProfile.name,pendingPicture||currentProfile.picture,'big');
+ document.getElementById('deskname').innerHTML=esc(currentProfile.name)+
+  (currentProfile.founder?' <span class="tag">Founder</span>':'');
+ document.getElementById('deskmeta').textContent=
+  [currentProfile.office,currentProfile.location].filter(Boolean).join(' · ');
+ document.getElementById('picsave').style.display=pendingPicture?'':'none';
+}
+function deskSignOut(){
+ if(founderAuth){founderOut();return;}
+ rtAuth=null;currentProfile=null;pendingPicture=null;forgetAuth();
+ renderCreds();renderDesk();
+}
+async function picChosen(ev){
+ const file=ev.target.files&&ev.target.files[0];
+ const msg=document.getElementById('picmsg');
+ ev.target.value='';
+ if(!file)return;
+ msg.textContent='Preparing your picture…';
+ try{
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  pendingPicture=canvas.toDataURL('image/jpeg',0.85);
+  renderDesk();
+  msg.textContent='Picture ready. Tap Save picture to put it on your profile.';
+ }catch(e){
+  msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
+ }
+}
+async function savePicture(){
+ const msg=document.getElementById('picmsg');
+ if(!rtAuth||!pendingPicture){msg.textContent='Choose a picture first.';return;}
+ msg.textContent='Saving your picture…';
+ try{
+  const r=await fetch('/api/profile/picture',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email:rtAuth.email,password:rtAuth.password,
+    picture:pendingPicture})});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;pendingPicture=null;renderDesk();
+   msg.textContent='Saved. Your picture stands in the directory and beside your posts.';
+   loadMembers();loadTopics();
+  }else msg.textContent=d.error;
+ }catch(e){msg.textContent='Saving is unreachable just now. Try again in a moment.';}
+}
+async function restoreAuth(){
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem('tf-auth')||'null');}catch(e){}
+ if(!saved||!saved.email||!saved.password)return;
+ try{
+  const r=await fetch(saved.founder?'/api/founder/signin':'/api/signin',
+   {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:saved.email,password:saved.password})});
+  const d=await r.json();
+  if(d.ok)signedIn(saved.email,saved.password,d.member,!!saved.founder);
+  else forgetAuth();
+ }catch(e){}
+}
+
 loadMembers();
 loadTopics();
 renderCreds();
+restoreAuth();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;
 const b=document.createElement('button');b.textContent="Install The Threshing Floor app";
