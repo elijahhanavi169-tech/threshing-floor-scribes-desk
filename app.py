@@ -405,7 +405,44 @@ def _ensure_topics(mem):
             _save_topic(mem, seed_topic)
         except Exception:
             pass
+    _dedupe_topics(mem)
     return _load_topics(mem)
+
+def _dedupe_topics(mem):
+    # One-time cleanup for double-created topics (Elijah's duplicate
+    # INTRODUCTIONS, Dec 30, 2026): when live topics share the exact
+    # title and author and were created within minutes of each other,
+    # keep the older and tombstone each newer copy — but only a copy
+    # with no replies. A duplicate anybody has answered is never
+    # auto-removed, and the tombstone keeps the copy off the board
+    # for good, the same way a founder pull does.
+    live = _load_topics(mem)
+    groups = {}
+    for t in live:
+        key = (t["title"],
+               _display_author(t["author"],
+                               bool(t.get("author_founder"))))
+        groups.setdefault(key, []).append(t)
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda t: (t["ts"], t["last_activity"], t["id"]))
+        keeper = group[0]
+        for dup in group[1:]:
+            if dup["replies"]:
+                continue
+            if abs(dup["ts"] - keeper["ts"]) > 600:
+                continue
+            tomb = dict(dup)
+            tomb["deleted"] = True
+            tomb["body"] = ""
+            tomb["replies"] = []
+            tomb["last_activity"] = max(time.time(),
+                                        dup["last_activity"] + 0.001)
+            try:
+                _save_topic(mem, tomb)
+            except Exception:
+                pass
 
 def _is_founder_author(name, founder):
     return bool(founder) or str(name or "").strip().casefold() == "elijah rain"
