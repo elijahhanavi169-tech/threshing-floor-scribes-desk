@@ -14,7 +14,8 @@ from seed import seed
 # (Meko when MEKO_API_KEY is set), so profiles survive Render redeploys.
 # Passwords are stored only as salted PBKDF2 hashes, never plaintext,
 # and member records are never exposed through /api/state or /api/members.
-FOUNDER = {"name": "Elijah", "office": "Prophet",
+FOUNDER = {"name": "Elijah", "subtitle": "(Eliyahu Hanavi)",
+           "office": "Prophet",
            "location": "Denver, Colorado",
            "bio": "Street preaching and doctrine assessments. Tower Index founder. "
                   "Debating sacred-name, Hebrew Israelite, and counter-missionary rhetoric.",
@@ -63,6 +64,8 @@ def _public_member(m):
            "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
     if m.get("picture"):
         out["picture"] = m["picture"]
+    if m.get("subtitle"):
+        out["subtitle"] = m["subtitle"]
     return out
 
 def _verify_member(mem, email, password):
