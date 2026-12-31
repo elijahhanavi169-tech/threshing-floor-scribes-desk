@@ -58,14 +58,53 @@ def _load_members(mem):
             by_email[key] = m
     return list(by_email.values())
 
-def _public_member(m):
+ACCENT_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+def _clean_verses(value):
+    """Return (verses, None) or (None, plain error). One to three verses."""
+    if value is None:
+        return [], None
+    if not isinstance(value, list):
+        return None, "Verses go up one to three at a time."
+    if len(value) > 3:
+        return None, "One to three verses on the desk. Take one down first."
+    verses = []
+    for v in value:
+        if not isinstance(v, dict):
+            return None, "Each verse needs its reference and its words."
+        ref = str(v.get("ref", "")).strip()[:80]
+        text = str(v.get("text", "")).strip()[:700]
+        if not ref and not text:
+            continue
+        if not ref or not text:
+            return None, "Each verse needs its reference and its words."
+        verses.append({"ref": ref, "text": text})
+    return verses, None
+
+def _stored_verses(m):
+    verses, _ = _clean_verses(m.get("verses") or [])
+    return verses or []
+
+def _public_member(m, detail=False):
     out = {"name": m.get("name", ""), "office": m.get("office", ""),
            "location": m.get("location", ""), "bio": m.get("bio", ""),
-           "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
+           "lanes": m.get("lanes", []), "founder": bool(m.get("founder")),
+           "verses": _stored_verses(m)}
+    since = float(m.get("joined") or m.get("ts") or 0)
+    if since:
+        out["member_since"] = since
     if m.get("picture"):
         out["picture"] = m["picture"]
     if m.get("subtitle"):
         out["subtitle"] = m["subtitle"]
+    theme = m.get("theme") if isinstance(m.get("theme"), dict) else {}
+    accent = str(theme.get("accent", "")).strip()
+    if ACCENT_RE.match(accent):
+        out["accent"] = accent.lower()
+    # Background image rides only on the profile detail response, so the
+    # directory and board stay light. Stored now, ready for wider use.
+    if detail and theme.get("background"):
+        out["background"] = theme["background"]
     return out
 
 def _verify_member(mem, email, password):
@@ -137,13 +176,20 @@ def _verify_poster(mem, email, password):
         return {"name": member.get("name", ""), "founder": False}
     return None
 
-def _founder_public(mem=None):
+def _founder_merged(f):
     out = dict(FOUNDER)
-    if mem is not None:
-        f = _load_founder(mem)
-        if f and f.get("picture"):
-            out["picture"] = f["picture"]
+    if f:
+        for key in ("office", "location", "bio", "lanes", "verses",
+                    "theme", "picture", "joined"):
+            if f.get(key) not in (None, "", []):
+                out[key] = f[key]
+        if not out.get("joined") and f.get("ts"):
+            out["joined"] = f["ts"]
     return out
+
+def _founder_public(mem=None, detail=False):
+    f = _load_founder(mem) if mem is not None else None
+    return _public_member(_founder_merged(f), detail=detail)
 
 # ---- Profile pictures ----
 # A member's chosen picture rides on their member record (the founder's
@@ -240,6 +286,11 @@ def _load_topics(mem, include_deleted=False):
             continue
         t.setdefault("author", "")
         t["author_founder"] = bool(t.get("author_founder"))
+        if t["id"] == WELCOME_TOPIC["id"]:
+            # The seeded welcome topic is Elijah's, whatever older
+            # stored copies say.
+            t["author"] = FOUNDER["name"]
+            t["author_founder"] = True
         t["deleted"] = bool(t.get("deleted"))
         t.setdefault("body", "")
         if not isinstance(t.get("replies"), list):
@@ -273,16 +324,20 @@ def _ensure_topics(mem):
             pass
     return _load_topics(mem)
 
+def _is_founder_author(name, founder):
+    return bool(founder) or str(name or "").strip().casefold() == "elijah rain"
+
 def _display_author(name, founder):
     # Founder display identity is simply "Elijah" — map older stored
-    # founder posts ("Elijah Rain") at read time.
-    return FOUNDER["name"] if founder else name
+    # founder posts ("Elijah Rain") at read time, everywhere.
+    return FOUNDER["name"] if _is_founder_author(name, founder) else name
 
 def _topic_summary(t, pics=None):
     out = {"id": t["id"], "title": t["title"],
            "author": _display_author(t["author"],
                                      bool(t.get("author_founder"))),
-           "author_founder": bool(t.get("author_founder")),
+           "author_founder": _is_founder_author(
+               t["author"], t.get("author_founder")),
            "reply_count": len(t["replies"]), "ts": t["ts"],
            "last_activity": t["last_activity"]}
     pic = _author_picture(pics, t["author"], out["author_founder"])
@@ -299,7 +354,8 @@ def _topic_full(t, pics=None):
             continue
         row = {"author": _display_author(r.get("author", ""),
                                          bool(r.get("founder"))),
-               "founder": bool(r.get("founder")),
+               "founder": _is_founder_author(r.get("author", ""),
+                                             r.get("founder")),
                "body": r.get("body", ""),
                "ts": float(r.get("ts") or 0)}
         pic = _author_picture(pics, row["author"], row["founder"])
@@ -390,6 +446,23 @@ class Handler(BaseHTTPRequestHandler):
                     + m["lanes"]).lower()]
             return self._json({"members": members})
         path = urlparse(self.path).path
+        if path == "/api/profile":
+            name = (parse_qs(urlparse(self.path).query)
+                    .get("name", [""])[0] or "").strip()
+            mem, backend = open_memory()
+            if name.casefold() in ("elijah", "elijah rain"):
+                return self._json({"ok": True,
+                                   "member": _founder_public(mem, detail=True)})
+            matches = [m for m in _load_members(mem)
+                       if m.get("name", "").strip().casefold()
+                       == name.casefold()]
+            if matches:
+                matches.sort(key=lambda m: float(m.get("ts") or 0),
+                             reverse=True)
+                return self._json({"ok": True,
+                    "member": _public_member(matches[0], detail=True)})
+            return self._json({"ok": False,
+                "error": "That profile is not in the directory."})
         if path == "/api/topics":
             mem, backend = open_memory()
             topics = _ensure_topics(mem)
@@ -474,7 +547,7 @@ class Handler(BaseHTTPRequestHandler):
             if not name or not email or not password:
                 return self._json({"ok": False,
                     "error": "Name, email, and password are all needed to join."})
-            if " ".join(name.split()).casefold() == "elijah":
+            if " ".join(name.split()).casefold() in ("elijah", "elijah rain"):
                 return self._json({"ok": False,
                     "error": "That name is taken. Use your first and last name, or a nickname."})
             if not EMAIL_RE.match(email):
@@ -499,7 +572,8 @@ class Handler(BaseHTTPRequestHandler):
                       "location": str(data.get("location", "")).strip()[:120],
                       "bio": str(data.get("bio", "")).strip()[:500],
                       "lanes": [str(s).strip()[:40] for s in lanes][:8],
-                      "ts": time.time()}
+                      "verses": [], "theme": {},
+                      "joined": time.time(), "ts": time.time()}
             mem.add_memory("member", json.dumps(member),
                            {"email": email, "marker": "member"})
             return self._json({"ok": True, "member": _public_member(member)})
@@ -516,6 +590,86 @@ class Handler(BaseHTTPRequestHandler):
                     break
             return self._json({"ok": False,
                 "error": "Email or password did not match. Try again."})
+        if self.path == "/api/profile/update":
+            email = str(data.get("email", "")).strip().lower()[:160]
+            password = str(data.get("password", ""))
+            verses = None
+            if "verses" in data:
+                verses, error = _clean_verses(data.get("verses"))
+                if error:
+                    return self._json({"ok": False, "error": error})
+            accent = None
+            if "accent" in data:
+                accent = str(data.get("accent") or "").strip()
+                if accent and not ACCENT_RE.match(accent):
+                    return self._json({"ok": False,
+                        "error": "That color did not come through. Pick a color and try again."})
+                accent = accent.lower()
+            background = None
+            if "background" in data:
+                raw_bg = str(data.get("background") or "").strip()
+                if raw_bg:
+                    background, error = _validate_picture(raw_bg)
+                    if error:
+                        return self._json({"ok": False, "error": error})
+                else:
+                    background = ""
+            lanes = data.get("lanes")
+            if isinstance(lanes, str):
+                lanes = [s.strip() for s in lanes.split(",") if s.strip()]
+            mem, backend = open_memory()
+
+            def apply(record):
+                updated = dict(record)
+                if "office" in data:
+                    updated["office"] = str(data.get("office", "")).strip()[:60]
+                if "location" in data:
+                    updated["location"] = str(data.get("location", "")).strip()[:120]
+                if "bio" in data:
+                    updated["bio"] = str(data.get("bio", "")).strip()[:500]
+                if lanes is not None:
+                    updated["lanes"] = [str(s).strip()[:40]
+                                        for s in lanes][:8]
+                if verses is not None:
+                    updated["verses"] = verses
+                theme = dict(updated.get("theme")
+                             if isinstance(updated.get("theme"), dict)
+                             else {})
+                if accent is not None:
+                    if accent:
+                        theme["accent"] = accent
+                    else:
+                        theme.pop("accent", None)
+                if background is not None:
+                    if background:
+                        theme["background"] = background
+                    else:
+                        theme.pop("background", None)
+                updated["theme"] = theme
+                if not updated.get("joined"):
+                    updated["joined"] = updated.get("ts") or time.time()
+                updated["ts"] = time.time()
+                return updated
+
+            if email == _founder_email():
+                if not _verify_founder(mem, email, password):
+                    return self._json({"ok": False,
+                        "error": "Sign in first, then save your profile."})
+                updated = apply(_load_founder(mem))
+                mem.add_memory("founder", json.dumps(updated),
+                               {"marker": "founder"})
+                return self._json({"ok": True, "founder": True,
+                    "member": _public_member(_founder_merged(updated),
+                                             detail=True)})
+            member = _verify_member(mem, email, password)
+            if member is None:
+                return self._json({"ok": False,
+                    "error": "Sign in first, then save your profile."})
+            updated = apply(member)
+            mem.add_memory("member", json.dumps(updated),
+                           {"email": email, "marker": "member"})
+            return self._json({"ok": True,
+                               "member": _public_member(updated, detail=True)})
         if self.path == "/api/profile/picture":
             email = str(data.get("email", "")).strip().lower()[:160]
             password = str(data.get("password", ""))
@@ -528,23 +682,24 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False,
                         "error": "Sign in first, then save your picture."})
                 f = _load_founder(mem)
-                mem.add_memory("founder",
-                               json.dumps({"email": f["email"],
-                                           "salt": f["salt"],
-                                           "hash": f["hash"],
-                                           "picture": picture,
-                                           "ts": time.time()}),
+                updated = dict(f)
+                updated["picture"] = picture
+                if not updated.get("joined"):
+                    updated["joined"] = updated.get("ts") or time.time()
+                updated["ts"] = time.time()
+                mem.add_memory("founder", json.dumps(updated),
                                {"marker": "founder"})
-                member = dict(FOUNDER)
-                member["picture"] = picture
                 return self._json({"ok": True, "founder": True,
-                                   "member": member})
+                    "member": _public_member(_founder_merged(updated),
+                                             detail=True)})
             member = _verify_member(mem, email, password)
             if member is None:
                 return self._json({"ok": False,
                     "error": "Sign in first, then save your picture."})
             updated = dict(member)
             updated["picture"] = picture
+            if not updated.get("joined"):
+                updated["joined"] = updated.get("ts") or time.time()
             updated["ts"] = time.time()
             mem.add_memory("member", json.dumps(updated),
                            {"email": email, "marker": "member"})
