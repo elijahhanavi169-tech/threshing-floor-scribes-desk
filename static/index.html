@@ -289,6 +289,7 @@ async function loadMembers(){
   const d=await r.json();
   box.innerHTML=(d.members||[]).map(m=>
    '<div class="member">'+avatarHTML(m.name,m.picture)+'<div><h3>'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
+   (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:19px;color:#c9a227;line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
    '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
    (m.bio?'<p>'+esc(m.bio)+'</p>':'')+
    (m.lanes&&m.lanes.length?'<div>'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
@@ -540,7 +541,8 @@ function renderDesk(){
  document.getElementById('deskpic').innerHTML=
   avatarHTML(currentProfile.name,pendingPicture||currentProfile.picture,'big');
  document.getElementById('deskname').innerHTML=esc(currentProfile.name)+
-  (currentProfile.founder?' <span class="tag">Founder</span>':'');
+  (currentProfile.founder?' <span class="tag">Founder</span>':'')+
+  (currentProfile.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:20px;color:#c9a227;line-height:1.3;margin-top:2px">'+esc(currentProfile.subtitle)+'</div>':'');
  document.getElementById('deskmeta').textContent=
   [currentProfile.office,currentProfile.location].filter(Boolean).join(' · ');
  document.getElementById('picsave').style.display=pendingPicture?'':'none';
