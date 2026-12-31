@@ -73,6 +73,17 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 .foot{font-size:14px;color:#9a927c;line-height:1.8;margin-top:30px}
 .foot .verse{font-style:italic;color:#b9b09a}
 .foot a{color:#c9a227}
+.profilelink{cursor:pointer}
+.profilelink:hover{color:#c9a227;text-decoration:underline}
+.profilehead{border:1px solid #c9a227;border-radius:14px;padding:26px 18px;text-align:center;background-size:cover;background-position:center}
+.versebox{border-left:3px solid #c9a227;background:#1b1710;padding:14px 16px;margin:12px 0;text-align:left}
+.versebox .vtext{font-style:italic;font-size:17px;line-height:1.65;color:#f4ecd8}
+.versebox .vref{color:#c9a227;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+.profilepanel label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a227;margin:12px 0 5px;text-align:left}
+.profilepanel input[type=color]{width:64px;height:44px;padding:4px;cursor:pointer}
+#profilemsg{font-size:15px;margin-top:12px;text-align:center;color:#e8d9ae}
+.quicklinks{text-align:center;margin:14px 0 4px}
+.quicklinks a{color:#c9a227;margin:0 10px}
 </style><link rel="manifest" href="manifest.webmanifest?v=20261230"><meta name="theme-color" content="#0b0b10"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261230"><link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=20261230"></head><body>
 <div class="wrap">
 <div class="kicker">Elijah — Prophet of the Earth</div>
@@ -149,7 +160,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <div style="text-align:center"><button class="askbtn" onclick="signIn()">Sign in</button></div>
 <div id="signinmsg"></div>
 <div class="rule" style="margin:22px auto"></div>
-<h2>The Directory</h2>
+<h2 id="directory">The Directory</h2>
 <input id="membersearch" placeholder="Search by name, city, or doctrine…" oninput="loadMembers()">
 <div id="members"></div>
 <p style="font-style:italic;color:#b9b09a;margin-top:16px">"Sanctify the Lord God in your hearts: and be ready always to give an answer to every man that asketh you a reason of the hope that is in you" — 1 Peter 3:15</p>
@@ -169,8 +180,16 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 </div>
 <div id="picmsg"></div>
 <p style="font-size:14px;color:#8a8271;margin-top:14px">Choose a photo from your phone. It is shrunk to fit before saving, and shows in the directory and beside your Roundtable posts.</p>
+<button class="askbtn" onclick="if(currentProfile)openProfile(currentProfile.name)">View my profile</button>
 <button class="backbtn" onclick="deskSignOut()">Sign out</button>
 </div>
+</div>
+
+<div class="panel profilepanel" id="profilepanel" style="display:none">
+<button class="backbtn" onclick="closeProfile()">← Back</button>
+<div id="profileview"></div>
+<div id="profileedit"></div>
+<div class="quicklinks"><a href="#roundtable" onclick="closeProfile()">Apologetics Roundtable</a>·<a href="#directory" onclick="closeProfile()">The Directory</a></div>
 </div>
 
 <div class="panel roundtable" id="roundtable">
@@ -281,6 +300,8 @@ async function run(){
 }
 question.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
 function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+function profileSpan(name,inner){return '<span class="profilelink" data-profile="'+escAttr(name)+'" title="Open profile">'+inner+'</span>';}
 async function loadMembers(){
  const q=document.getElementById('membersearch').value.trim();
  const box=document.getElementById('members');
@@ -288,7 +309,7 @@ async function loadMembers(){
   const r=await fetch('/api/members'+(q?'?q='+encodeURIComponent(q):''));
   const d=await r.json();
   box.innerHTML=(d.members||[]).map(m=>
-   '<div class="member">'+avatarHTML(m.name,m.picture)+'<div><h3>'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
+   '<div class="member">'+profileSpan(m.name,avatarHTML(m.name,m.picture))+'<div><h3>'+profileSpan(m.name,esc(m.name))+(m.founder?' <span class="tag">Founder</span>':'')+'</h3>'+
    (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:19px;color:#c9a227;line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
    '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
    (m.bio?'<p>'+esc(m.bio)+'</p>':'')+
@@ -303,7 +324,7 @@ async function joinCommunity(){
    body:JSON.stringify({name:joinname.value,email:joinemail.value,password:joinpass.value,
     office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
   const d=await r.json();
-  msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile stands in the directory.'):d.error;
+  msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile page is ready — tap your name in the directory, or View my profile at your Scribe\'s Desk.'):d.error;
   if(d.ok){signedIn(joinemail.value.trim(),joinpass.value,d.member,false);joinpass.value='';loadMembers();}
  }catch(e){msg.textContent='Sign-up is unreachable just now. Try again in a moment.';}
 }
@@ -351,7 +372,7 @@ async function loadTopics(){
    '<div class="topic" onclick="openTopic(\''+esc(t.id)+'\')">'+
    '<div class="tk">Topic of discussion</div>'+
    '<div class="tt">'+esc(t.title)+'</div>'+
-   '<div class="tm">'+avatarHTML(t.author,t.author_picture,'small')+' Opened by '+esc(t.author)+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
+   '<div class="tm">'+profileSpan(t.author,avatarHTML(t.author,t.author_picture,'small'))+' Opened by '+profileSpan(t.author,esc(t.author))+(t.author_founder?' <span class="tag">Founder</span>':'')+' · '+t.reply_count+(t.reply_count===1?' reply':' replies')+
    (t.last_activity?' · last answer '+when(t.last_activity):'')+'</div></div>').join('')
    ||'<p>No topics on the board yet. Open the first one.</p>';
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -393,9 +414,9 @@ async function openTopic(id){
   box.innerHTML=(founderAuth?'<button class="pullbtn" onclick="pullTopic()">Pull topic</button>':'')+
    '<div class="tk" style="color:#c9a227;letter-spacing:.18em;font-size:11px;text-transform:uppercase">Topic of discussion</div>'+
    '<div style="font-size:24px;color:#f4ecd8;line-height:1.35;margin:6px 0">'+esc(d.topic.title)+'</div>'+
-   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+esc(d.topic.author)+(d.topic.author_founder?' <span class="tag">Founder</span>':'')+'</div>'+
-   '<div class="post">'+avatarHTML(d.topic.author,d.topic.author_picture,'small')+' <span class="who">'+esc(d.topic.author)+':</span> '+esc(d.topic.body)+'</div>'+
-   (d.topic.replies||[]).map(x=>'<div class="post reply">'+avatarHTML(x.author,x.picture,'small')+' <span class="who">'+esc(x.author)+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
+   '<div style="color:#8a8271;font-size:13px;margin-bottom:10px">Opened by '+profileSpan(d.topic.author,esc(d.topic.author))+(d.topic.author_founder?' <span class="tag">Founder</span>':'')+'</div>'+
+   '<div class="post">'+profileSpan(d.topic.author,avatarHTML(d.topic.author,d.topic.author_picture,'small'))+' <span class="who">'+profileSpan(d.topic.author,esc(d.topic.author))+':</span> '+esc(d.topic.body)+'</div>'+
+   (d.topic.replies||[]).map(x=>'<div class="post reply">'+profileSpan(x.author,avatarHTML(x.author,x.picture,'small'))+' <span class="who">'+profileSpan(x.author,esc(x.author))+':</span> '+(x.founder?'<span class="tag">Founder</span> ':'')+esc(x.body)+
     (x.ts?' <span class="when">· '+when(x.ts)+'</span>':'')+'</div>').join('');
   renderCreds();
  }catch(e){box.innerHTML='<p>The Roundtable is unreachable just now.</p>';}
@@ -479,7 +500,7 @@ async function loadFounderMembers(){
   const d=await r.json();
   if(!d.ok){box.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
   box.innerHTML=(d.members||[]).map(m=>
-   '<div class="member">'+avatarHTML(m.name,m.picture)+'<div><h3>'+esc(m.name)+'</h3>'+
+   '<div class="member">'+profileSpan(m.name,avatarHTML(m.name,m.picture))+'<div><h3>'+profileSpan(m.name,esc(m.name))+'</h3>'+
    '<div class="office">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
    '<p>'+esc(m.email)+'</p></div></div>').join('')
    ||'<p style="text-align:center">No member profiles yet. Yours is the first door open.</p>';
@@ -569,7 +590,7 @@ async function picChosen(ev){
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
   URL.revokeObjectURL(url);
   pendingPicture=canvas.toDataURL('image/jpeg',0.85);
-  renderDesk();
+  renderDesk();renderProfileEdit();
   msg.textContent='Picture ready. Tap Save picture to put it on your profile.';
  }catch(e){
   msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
@@ -587,6 +608,8 @@ async function savePicture(){
   const d=await r.json();
   if(d.ok){
    currentProfile=d.member;pendingPicture=null;renderDesk();
+   if(viewedProfile&&isOwnProfile(viewedProfile)){viewedProfile=d.member;renderProfile();}
+   else renderProfileEdit();
    msg.textContent='Saved. Your picture stands in the directory and beside your posts.';
    loadMembers();loadTopics();
   }else msg.textContent=d.error;
@@ -606,10 +629,162 @@ async function restoreAuth(){
  }catch(e){}
 }
 
+
+let viewedProfile=null, pendingBackground=undefined, profileReturnY=0;
+document.addEventListener('click',function(e){
+ const el=e.target.closest?e.target.closest('[data-profile]'):null;
+ if(el){e.preventDefault();e.stopPropagation();openProfile(el.getAttribute('data-profile'));}
+},true);
+function safeAccent(a){return (typeof a==='string'&&/^#[0-9a-fA-F]{6}$/.test(a))?a:'#c9a227';}
+function isOwnProfile(m){
+ if(!rtAuth||!m)return false;
+ if(m.founder)return !!rtAuth.founder;
+ return !rtAuth.founder&&rtAuth.name===m.name;
+}
+async function openProfile(name){
+ const panel=document.getElementById('profilepanel');
+ const view=document.getElementById('profileview');
+ profileReturnY=window.scrollY;
+ panel.style.display='block';
+ view.innerHTML='<p style="text-align:center">Opening the profile…</p>';
+ document.getElementById('profileedit').innerHTML='';
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const r=await fetch('/api/profile?name='+encodeURIComponent(name));
+  const d=await r.json();
+  if(!d.ok){view.innerHTML='<p style="text-align:center">'+esc(d.error)+'</p>';return;}
+  viewedProfile=d.member;pendingBackground=undefined;
+  try{history.replaceState(null,'','#profile/'+encodeURIComponent(d.member.name));}catch(e){}
+  renderProfile();
+ }catch(e){view.innerHTML='<p style="text-align:center">That profile is unreachable just now.</p>';}
+}
+function closeProfile(){
+ document.getElementById('profilepanel').style.display='none';
+ viewedProfile=null;pendingBackground=undefined;
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ window.scrollTo({top:profileReturnY,behavior:'smooth'});
+}
+function renderProfile(){
+ const m=viewedProfile;if(!m)return;
+ const accent=safeAccent(m.accent);
+ const bg=safePic(m.background);
+ const headStyle='border-color:'+accent+(bg?';background-image:linear-gradient(rgba(11,11,16,.72),rgba(11,11,16,.88)),url('+bg+')':'');
+ const since=m.member_since?new Date(m.member_since*1000).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
+ const verses=(m.verses||[]).filter(v=>v&&v.ref&&v.text);
+ document.getElementById('profileview').innerHTML=
+  '<div class="profilehead" style="'+headStyle+'">'+
+  avatarHTML(m.name,(isOwnProfile(m)&&pendingPicture)?pendingPicture:m.picture,'big')+
+  '<div style="font-size:32px;color:#f4ecd8;margin-top:12px">'+esc(m.name)+(m.founder?' <span class="tag">Founder</span>':'')+'</div>'+
+  (m.subtitle?'<div style="font-style:italic;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:23px;color:'+accent+';line-height:1.3">'+esc(m.subtitle)+'</div>':'')+
+  '<div style="color:'+accent+';font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px">'+esc(m.office)+(m.location?' · '+esc(m.location):'')+'</div>'+
+  (since?'<div style="color:#8a8271;font-size:13px;margin-top:6px">Member since '+esc(since)+'</div>':'')+
+  '</div>'+
+  (m.bio?'<p style="font-size:16px;line-height:1.65;color:#ddd5c0;text-align:center;margin:18px 0 6px">'+esc(m.bio)+'</p>':'')+
+  (m.lanes&&m.lanes.length?'<div style="text-align:center;margin:10px 0">'+m.lanes.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+  (verses.length?'<div style="color:'+accent+';letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk</div>'+
+   verses.map(v=>'<div class="versebox" style="border-left-color:'+accent+'"><div class="vtext">"'+esc(v.text)+'"</div><div class="vref">'+esc(v.ref)+'</div></div>').join(''):'')+
+  '<p style="font-size:14px;color:#8a8271;text-align:center;margin-top:16px">A few things stand here. The rest of the work goes on at the Roundtable.</p>';
+ renderProfileEdit();
+}
+function renderProfileEdit(){
+ const box=document.getElementById('profileedit');
+ if(!box)return;
+ const m=viewedProfile;
+ if(!m||!isOwnProfile(m)){box.innerHTML='';return;}
+ const verses=m.verses||[];
+ let verseFields='';
+ for(let i=0;i<3;i++){
+  const v=verses[i]||{ref:'',text:''};
+  verseFields+='<label>Verse '+(i+1)+' — reference</label>'+
+   '<input id="pvref'+i+'" maxlength="80" placeholder="e.g. 1 Peter 3:15" value="'+escAttr(v.ref)+'">'+
+   '<label>Verse '+(i+1)+' — words (King James)</label>'+
+   '<textarea id="pvtext'+i+'" rows="2" maxlength="700" placeholder="The verse as it stands">'+esc(v.text)+'</textarea>';
+ }
+ box.innerHTML=
+  '<div class="rule" style="margin:24px auto"></div>'+
+  '<h2>Your control panel</h2>'+
+  '<p style="text-align:center;font-size:15px;color:#ddd5c0">Your page, your desk. Set it the way you stand.</p>'+
+  '<div style="text-align:center;margin:14px 0">'+
+  '<button class="askbtn" onclick="document.getElementById(\'picfile\').click()">Upload a picture</button> '+
+  (pendingPicture?'<button class="askbtn" onclick="savePicture()">Save picture</button>':'')+
+  '</div>'+
+  '<label>Your office</label><input id="peoffice" maxlength="60" value="'+escAttr(m.office||'')+'">'+
+  '<label>Where you stand</label><input id="peloc" maxlength="120" value="'+escAttr(m.location||'')+'">'+
+  '<label>Lanes you debate</label><input id="pelanes" placeholder="Comma separated" value="'+escAttr((m.lanes||[]).join(', '))+'">'+
+  '<label>About your work</label><textarea id="pebio" rows="3" maxlength="500">'+esc(m.bio||'')+'</textarea>'+
+  '<div style="color:#c9a227;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk — one to three verses</div>'+
+  verseFields+
+  '<label>Your color</label><input id="peaccent" type="color" value="'+safeAccent(m.accent)+'">'+
+  '<p style="font-size:14px;color:#8a8271;margin:2px 0 0">The accent on your profile header. Gold is the house color; make it yours.</p>'+
+  '<label>Background picture</label>'+
+  '<input id="bgfile" type="file" accept="image/*" onchange="bgChosen(event)">'+
+  (m.background||pendingBackground?'<button class="backbtn" onclick="pendingBackground=\'\';renderProfileEdit()">Remove background</button>':'')+
+  '<p style="font-size:14px;color:#8a8271;margin:2px 0 0">Stands behind your name on your profile. Shrunk to fit before saving.</p>'+
+  '<div style="text-align:center;margin-top:18px"><button class="askbtn" onclick="saveProfile()">Save my profile</button></div>'+
+  '<div id="profilemsg"></div>';
+}
+async function bgChosen(ev){
+ const file=ev.target.files&&ev.target.files[0];
+ ev.target.value='';
+ if(!file)return;
+ const msg=document.getElementById('profilemsg');
+ if(msg)msg.textContent='Preparing your background…';
+ try{
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  pendingBackground=canvas.toDataURL('image/jpeg',0.8);
+  renderProfileEdit();
+  const m2=document.getElementById('profilemsg');
+  if(m2)m2.textContent='Background ready. Tap Save my profile to put it up.';
+ }catch(e){
+  if(msg)msg.textContent='That photo could not be read here. Try another photo, or a screenshot of it.';
+ }
+}
+async function saveProfile(){
+ const msg=document.getElementById('profilemsg');
+ if(!rtAuth){if(msg)msg.textContent='Sign in first, then save your profile.';return;}
+ const verses=[];
+ for(let i=0;i<3;i++){
+  const ref=document.getElementById('pvref'+i).value.trim();
+  const text=document.getElementById('pvtext'+i).value.trim();
+  if(ref||text)verses.push({ref:ref,text:text});
+ }
+ const body={email:rtAuth.email,password:rtAuth.password,
+  office:document.getElementById('peoffice').value,
+  location:document.getElementById('peloc').value,
+  lanes:document.getElementById('pelanes').value,
+  bio:document.getElementById('pebio').value,
+  verses:verses,
+  accent:document.getElementById('peaccent').value};
+ if(pendingBackground!==undefined)body.background=pendingBackground;
+ if(msg)msg.textContent='Saving your profile…';
+ try{
+  const r=await fetch('/api/profile/update',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.ok){
+   currentProfile=d.member;viewedProfile=d.member;pendingBackground=undefined;
+   renderDesk();renderProfile();loadMembers();
+   const m2=document.getElementById('profilemsg');
+   if(m2)m2.textContent='Saved. Your profile stands as you set it.';
+  }else if(msg)msg.textContent=d.error;
+ }catch(e){if(msg)msg.textContent='Saving is unreachable just now. Try again in a moment.';}
+}
+
 loadMembers();
 loadTopics();
 renderCreds();
 restoreAuth();
+if(location.hash.indexOf('#profile/')===0){
+ openProfile(decodeURIComponent(location.hash.slice(9)));
+}
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;
 const b=document.createElement('button');b.textContent="Install The Threshing Floor app";
