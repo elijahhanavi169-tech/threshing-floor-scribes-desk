@@ -85,11 +85,39 @@ def _stored_verses(m):
     verses, _ = _clean_verses(m.get("verses") or [])
     return verses or []
 
+# ---- Classes on profiles ----
+# A member (the founder the same way) can make a class from their own
+# profile; it stands on their profile page for everybody who checks it,
+# and the owner can remove it whenever it has run its course. Classes
+# ride on the member/founder record like verses and pictures.
+MAX_CLASSES = 12
+
+def _stored_classes(m):
+    """Sanitized class list from a stored record, oldest first."""
+    raw = m.get("classes") if isinstance(m, dict) else None
+    if not isinstance(raw, list):
+        return []
+    classes = []
+    for c in raw:
+        if not isinstance(c, dict):
+            continue
+        title = str(c.get("title", "")).strip()[:120]
+        if not title:
+            continue
+        classes.append({
+            "id": str(c.get("id", "")).strip()[:40],
+            "title": title,
+            "description": str(c.get("description", "")).strip()[:1000],
+            "when": str(c.get("when", "")).strip()[:120],
+            "created": float(c.get("created") or 0),
+        })
+    return classes[:MAX_CLASSES]
+
 def _public_member(m, detail=False):
     out = {"name": m.get("name", ""), "office": m.get("office", ""),
            "location": m.get("location", ""), "bio": m.get("bio", ""),
            "lanes": m.get("lanes", []), "founder": bool(m.get("founder")),
-           "verses": _stored_verses(m)}
+           "verses": _stored_verses(m), "classes": _stored_classes(m)}
     since = float(m.get("joined") or m.get("ts") or 0)
     if since:
         out["member_since"] = since
@@ -180,7 +208,7 @@ def _founder_merged(f):
     out = dict(FOUNDER)
     if f:
         for key in ("office", "location", "bio", "lanes", "verses",
-                    "theme", "picture", "joined"):
+                    "classes", "theme", "picture", "joined"):
             if f.get(key) not in (None, "", []):
                 out[key] = f[key]
         if not out.get("joined") and f.get("ts"):
@@ -627,7 +655,7 @@ class Handler(BaseHTTPRequestHandler):
                       "location": str(data.get("location", "")).strip()[:120],
                       "bio": str(data.get("bio", "")).strip()[:500],
                       "lanes": [str(s).strip()[:40] for s in lanes][:8],
-                      "verses": [], "theme": {},
+                      "verses": [], "classes": [], "theme": {},
                       "joined": time.time(), "ts": time.time()}
             mem.add_memory("member", json.dumps(member),
                            {"email": email, "marker": "member"})
@@ -760,6 +788,88 @@ class Handler(BaseHTTPRequestHandler):
                            {"email": email, "marker": "member"})
             return self._json({"ok": True,
                                "member": _public_member(updated)})
+        if self.path in ("/api/profile/class",
+                         "/api/profile/class/remove"):
+            email = str(data.get("email", "")).strip().lower()[:160]
+            password = str(data.get("password", ""))
+            removing = self.path.endswith("/remove")
+            new_class = None
+            remove_id = str(data.get("id", "")).strip()[:40]
+            if removing:
+                if not remove_id:
+                    return self._json({"ok": False,
+                        "error": "Choose the class to remove."})
+            else:
+                title = str(data.get("title", "")).strip()
+                description = str(data.get("description", "")).strip()
+                when = str(data.get("when", "")).strip()
+                if not title:
+                    return self._json({"ok": False,
+                        "error": "Give your class a title first."})
+                if len(title) > 120:
+                    return self._json({"ok": False,
+                        "error": "Keep the class title under 120 characters."})
+                if len(description) > 1000:
+                    return self._json({"ok": False,
+                        "error": "Keep the class description under 1000 characters."})
+                if len(when) > 120:
+                    return self._json({"ok": False,
+                        "error": "Keep the class time under 120 characters."})
+                new_class = {"id": secrets.token_hex(6), "title": title,
+                             "description": description, "when": when,
+                             "created": time.time()}
+            mem, backend = open_memory()
+            verb = "remove your class" if removing else "make your class"
+
+            def apply_classes(record):
+                """(updated record, None) or (None, plain error)."""
+                classes = _stored_classes(record)
+                if removing:
+                    kept = [c for c in classes if c["id"] != remove_id]
+                    if len(kept) == len(classes):
+                        return None, "That class is not on your profile."
+                    classes = kept
+                else:
+                    if len(classes) >= MAX_CLASSES:
+                        return None, ("Twelve classes stand on a profile. "
+                                      "Remove one first, then make another.")
+                    classes = classes + [new_class]
+                updated = dict(record)
+                updated["classes"] = classes
+                if not updated.get("joined"):
+                    updated["joined"] = updated.get("ts") or time.time()
+                updated["ts"] = time.time()
+                return updated, None
+
+            if email == _founder_email():
+                if not _verify_founder(mem, email, password):
+                    return self._json({"ok": False,
+                        "error": "Sign in first, then %s." % verb})
+                updated, error = apply_classes(_load_founder(mem))
+                if error:
+                    return self._json({"ok": False, "error": error})
+                mem.add_memory("founder", json.dumps(updated),
+                               {"marker": "founder"})
+                out = {"ok": True, "founder": True,
+                       "member": _public_member(_founder_merged(updated),
+                                                detail=True)}
+                if new_class:
+                    out["class"] = new_class
+                return self._json(out)
+            member = _verify_member(mem, email, password)
+            if member is None:
+                return self._json({"ok": False,
+                    "error": "Sign in first, then %s." % verb})
+            updated, error = apply_classes(member)
+            if error:
+                return self._json({"ok": False, "error": error})
+            mem.add_memory("member", json.dumps(updated),
+                           {"email": email, "marker": "member"})
+            out = {"ok": True,
+                   "member": _public_member(updated, detail=True)}
+            if new_class:
+                out["class"] = new_class
+            return self._json(out)
         if self.path == "/api/topics":
             title = str(data.get("title", "")).strip()[:140]
             body = str(data.get("body", "")).strip()[:4000]
