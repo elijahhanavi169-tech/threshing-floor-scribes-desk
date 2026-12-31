@@ -181,7 +181,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <div class="inforow"><button class="infobtn" aria-expanded="false" aria-controls="info-community" onclick="toggleInfo('info-community',this)">ⓘ How it works</button></div>
 <div class="infobox" id="info-community">
 <h3>How the Community Profile works</h3>
-<p>Apologists finding each other. First defense, together. Joining is free, and your profile stands in the directory so others can find you, and you can find them.</p><ol><li>Fill in the join form: your name — first and last name, or a nickname — your email, and a password of at least 8 characters. Keep that password somewhere safe; it is your key back in.</li><li>Add your office, where you stand, the lanes you answer in, and a line or two about your work. Then tap <b>Create my profile</b>.</li><li>Your profile page is yours: your picture, your office, your bio, and your <b>verse on the desk</b> — one to three verses from the King James Bible that you put up as your own. You can also set your own color and a background picture, so the page looks like you.</li><li>Already joined? Sign in below the join form with your email and password. The site remembers you on your phone, so you stay signed in.</li><li>The <b>Directory</b> under the form lists everybody who has joined. Search by name, city, or doctrine, and tap a name to open their profile.</li></ol>
+<p>Apologists finding each other. First defense, together. Joining is free, and your profile stands in the directory so others can find you, and you can find them.</p><ol><li>Fill in the join form: your name — first and last name, or a nickname — your email, and a password of at least 8 characters. Keep that password somewhere safe; it is your key back in.</li><li>Add your office, the lanes you stand in, and a line or two about your work. Then tap <b>Create my profile</b>.</li><li>Your profile page is yours: your picture, your office, your bio, and your <b>verse on the desk</b> — one to three verses from the King James Bible that you put up as your own. You can also set your own color and a background picture, so the page looks like you.</li><li>Already joined? Sign in below the join form with your email and password. The site remembers you on your phone, so you stay signed in.</li><li>The <b>Directory</b> under the form lists everybody who has joined. Search by name, city, or doctrine, and tap a name to open their profile.</li></ol>
 <p>Once you are in, your own Scribe's Desk appears below, and the Roundtable is open to you — bring a topic, join a discussion, answer with Scripture.</p>
 <button class="infoclose" onclick="toggleInfo('info-community')">Close</button>
 </div>
@@ -196,9 +196,7 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 <input id="joinpass" type="password" placeholder="At least 8 characters">
 <label>Your office</label>
 <input id="joinoffice" placeholder="Your appointment — e.g. apostle, prophet, evangelist, pastor, teacher">
-<label>Where you stand</label>
-<input id="joinloc" placeholder="City, and where you debate or preach">
-<label>Lanes you debate</label>
+<label>Lanes you stand in</label>
 <input id="joinlanes" placeholder="Comma separated — e.g. Sacred Names, Islam, Mormonism">
 <label>About your work</label>
 <textarea id="joinbio" rows="3" placeholder="A line or two about your ministry"></textarea>
@@ -495,7 +493,7 @@ async function joinCommunity(){
  try{
   const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({name:joinname.value,email:joinemail.value,password:joinpass.value,
-    office:joinoffice.value,location:joinloc.value,lanes:joinlanes.value,bio:joinbio.value})});
+    office:joinoffice.value,lanes:joinlanes.value,bio:joinbio.value})});
   const d=await r.json();
   msg.textContent=d.ok?('Welcome, '+d.member.name+'. Your profile page is ready — tap your name in the directory, or View my profile at your Scribe\'s Desk.'):d.error;
   if(d.ok){signedIn(joinemail.value.trim(),joinpass.value,d.member,false);joinpass.value='';loadMembers();}
@@ -935,7 +933,7 @@ function renderProfileEdit(){
   '</div>'+
   '<label>Your office</label><input id="peoffice" maxlength="60" value="'+escAttr(m.office||'')+'">'+
   '<label>Where you stand</label><input id="peloc" maxlength="120" value="'+escAttr(m.location||'')+'">'+
-  '<label>Lanes you debate</label><input id="pelanes" placeholder="Comma separated" value="'+escAttr((m.lanes||[]).join(', '))+'">'+
+  '<label>Lanes you stand in</label><input id="pelanes" placeholder="Comma separated" value="'+escAttr((m.lanes||[]).join(', '))+'">'+
   '<label>About your work</label><textarea id="pebio" rows="3" maxlength="500">'+esc(m.bio||'')+'</textarea>'+
   '<div style="color:#c9a227;letter-spacing:.2em;font-size:12px;text-transform:uppercase;margin-top:20px">Verse on the desk — one to three verses</div>'+
   verseFields+
