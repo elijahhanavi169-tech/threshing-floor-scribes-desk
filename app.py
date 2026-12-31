@@ -20,7 +20,7 @@ FOUNDER = {"name": "Elijah", "subtitle": "(Eliyahu Hanavi)",
            "bio": "Street preaching and doctrine assessments. Tower Index founder. "
                   "Debating sacred-name, Hebrew Israelite, and counter-missionary rhetoric.",
            "lanes": ["Sacred Names", "Hebrew Israelites", "Counter-Missionary",
-                     "Defending Paul"],
+                     "Defending Apostle Paul"],
            "founder": True}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -314,6 +314,12 @@ def _founder_merged(f):
                 out[key] = f[key]
         if not out.get("joined") and f.get("ts"):
             out["joined"] = f["ts"]
+    # Read-time rename: a stored founder record may still carry the old
+    # lane wording, which would override the seed above.
+    if isinstance(out.get("lanes"), list):
+        out["lanes"] = ["Defending Apostle Paul"
+                        if str(lane).strip() == "Defending Paul" else lane
+                        for lane in out["lanes"]]
     return out
 
 def _founder_public(mem=None, detail=False):
