@@ -59,6 +59,100 @@ def _public_member(m):
             "location": m.get("location", ""), "bio": m.get("bio", ""),
             "lanes": m.get("lanes", []), "founder": bool(m.get("founder"))}
 
+def _verify_member(mem, email, password):
+    """Return the member record when email+password match, else None."""
+    email = str(email or "").strip().lower()
+    password = str(password or "")
+    if not email or not password:
+        return None
+    for m in _load_members(mem):
+        if m["email"].lower() == email:
+            _, digest = _hash_password(password, m.get("salt", ""))
+            if hmac.compare_digest(digest, m.get("hash", "")):
+                return m
+            return None
+    return None
+
+# ---- Apologetics Roundtable ----
+# Topics (with replies embedded) live in the same external memory store
+# as members and visits, under kind "topic". Each create/reply writes a
+# fresh full record; loading dedupes by topic id, newest activity wins.
+# Author display is the member's profile name only — emails and password
+# hashes never enter a topic record or any response.
+WELCOME_TOPIC = {
+    "id": "welcome-to-the-roundtable",
+    "title": "Welcome to the Roundtable",
+    "author": "Elijah Rain",
+    "body": "Welcome to the Apologetics Roundtable — the community meeting "
+            "center. Bring a topic, join a discussion, and answer with "
+            "Scripture. Whoever wants to defend the faith, we defend the "
+            "faith. \"Be ready always to give an answer to every man that "
+            "asketh you a reason of the hope that is in you\" (1 Peter 3:15).",
+    "replies": [],
+}
+
+def _load_topics(mem):
+    records = []
+    try:
+        records = mem.search("topic", kind="topic", limit=500)
+    except Exception:
+        records = []
+    if not records:
+        try:
+            records = [r for r in mem.all_memories() if r.get("kind") == "topic"]
+        except Exception:
+            records = []
+    by_id = {}
+    for r in records:
+        try:
+            t = json.loads(r["text"])
+        except Exception:
+            continue
+        if not isinstance(t, dict) or not t.get("id") or not t.get("title"):
+            continue
+        t.setdefault("author", "")
+        t.setdefault("body", "")
+        if not isinstance(t.get("replies"), list):
+            t["replies"] = []
+        t["ts"] = float(t.get("ts") or 0)
+        t["last_activity"] = float(t.get("last_activity") or t["ts"])
+        old = by_id.get(t["id"])
+        if old is None or t["last_activity"] >= old["last_activity"]:
+            by_id[t["id"]] = t
+    topics = sorted(by_id.values(),
+                    key=lambda t: t["last_activity"], reverse=True)
+    return topics
+
+def _save_topic(mem, topic):
+    mem.add_memory("topic", json.dumps(topic),
+                   {"marker": "topic", "topic_id": topic["id"]})
+
+def _ensure_topics(mem):
+    topics = _load_topics(mem)
+    if not topics:
+        seed_topic = dict(WELCOME_TOPIC)
+        seed_topic["ts"] = seed_topic["last_activity"] = time.time()
+        try:
+            _save_topic(mem, seed_topic)
+        except Exception:
+            pass
+        topics = [seed_topic]
+    return topics
+
+def _topic_summary(t):
+    return {"id": t["id"], "title": t["title"], "author": t["author"],
+            "reply_count": len(t["replies"]), "ts": t["ts"],
+            "last_activity": t["last_activity"]}
+
+def _topic_full(t):
+    out = _topic_summary(t)
+    out["body"] = t["body"]
+    out["replies"] = [{"author": r.get("author", ""),
+                       "body": r.get("body", ""),
+                       "ts": float(r.get("ts") or 0)}
+                      for r in t["replies"] if isinstance(r, dict)]
+    return out
+
 HTML = (Path(__file__).parent / "static" / "index.html").read_text()
 
 VISITS_PAGE = """<!DOCTYPE html><html><head><meta charset=utf-8>
@@ -117,11 +211,24 @@ class Handler(BaseHTTPRequestHandler):
                     [m["name"], m["office"], m["location"], m["bio"]]
                     + m["lanes"]).lower()]
             return self._json({"members": members})
+        path = urlparse(self.path).path
+        if path == "/api/topics":
+            mem, backend = open_memory()
+            topics = _ensure_topics(mem)
+            return self._json({"topics": [_topic_summary(t) for t in topics]})
+        m_topic = re.fullmatch(r"/api/topics/([A-Za-z0-9\-]+)", path)
+        if m_topic:
+            mem, backend = open_memory()
+            for t in _ensure_topics(mem):
+                if t["id"] == m_topic.group(1):
+                    return self._json({"ok": True, "topic": _topic_full(t)})
+            return self._json({"ok": False,
+                "error": "That topic is not on the board."})
         if self.path == "/api/state":
             mem, backend = open_memory(); seed(mem)
             return self._json({"backend": backend,
                                "memories": [m for m in mem.all_memories()
-                                            if m.get("kind") not in ("visit", "member")],
+                                            if m.get("kind") not in ("visit", "member", "topic")],
                                "traces": mem.traces()})
         if self.path == "/api/visits":
             mem, backend = open_memory()
@@ -193,6 +300,48 @@ class Handler(BaseHTTPRequestHandler):
                     break
             return self._json({"ok": False,
                 "error": "Email or password did not match. Try again."})
+        if self.path == "/api/topics":
+            title = str(data.get("title", "")).strip()[:140]
+            body = str(data.get("body", "")).strip()[:4000]
+            if not title or not body:
+                return self._json({"ok": False,
+                    "error": "A topic needs a title and an opening post."})
+            mem, backend = open_memory()
+            member = _verify_member(mem, data.get("email"),
+                                    data.get("password"))
+            if member is None:
+                return self._json({"ok": False,
+                    "error": "Sign in with your community profile to open a topic."})
+            now = time.time()
+            topic = {"id": secrets.token_hex(6), "title": title,
+                     "author": member.get("name", ""), "body": body,
+                     "replies": [], "ts": now, "last_activity": now}
+            _save_topic(mem, topic)
+            return self._json({"ok": True, "topic": _topic_full(topic)})
+        m_reply = re.fullmatch(r"/api/topics/([A-Za-z0-9\-]+)/replies",
+                               urlparse(self.path).path)
+        if m_reply:
+            body = str(data.get("body", "")).strip()[:4000]
+            if not body:
+                return self._json({"ok": False,
+                    "error": "Write your answer first, then post it."})
+            mem, backend = open_memory()
+            member = _verify_member(mem, data.get("email"),
+                                    data.get("password"))
+            if member is None:
+                return self._json({"ok": False,
+                    "error": "Sign in with your community profile to reply."})
+            for t in _ensure_topics(mem):
+                if t["id"] == m_reply.group(1):
+                    now = time.time()
+                    t["replies"].append(
+                        {"author": member.get("name", ""), "body": body,
+                         "ts": now})
+                    t["last_activity"] = now
+                    _save_topic(mem, t)
+                    return self._json({"ok": True, "topic": _topic_full(t)})
+            return self._json({"ok": False,
+                "error": "That topic is not on the board."})
         if self.path == "/api/visit":
             mem, backend = open_memory()
             visit = {"ts": time.time(),
@@ -218,7 +367,7 @@ class Handler(BaseHTTPRequestHandler):
         MemoryKeeper(mem).record(author, post, draft, verdict)
         self._json({"backend": backend, "draft": draft, "verdict": verdict,
                     "recalled": len(history),
-                    "memories": [m for m in mem.all_memories() if m.get("kind") not in ("visit", "member")], "traces": mem.traces()})
+                    "memories": [m for m in mem.all_memories() if m.get("kind") not in ("visit", "member", "topic")], "traces": mem.traces()})
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
