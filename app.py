@@ -265,6 +265,50 @@ WELCOME_TOPIC = {
     "replies": [],
 }
 
+# Elijah's approved Roundtable topic (Dec 30, 2026), seeded as a founder
+# topic the same way as the welcome topic. Seeded once by id; a tombstone
+# from pulling it keeps it off the board (see _ensure_topics).
+AI_TOPIC = {
+    "id": "ai-and-the-gospel",
+    "title": "AI and the Gospel — Tool in the Hand, or Image on the Throne?",
+    "author": "Elijah",
+    "author_founder": True,
+    "body": (
+        "In my transparent journal as the Prophet of the Earth, I open "
+        "this discussion at the Roundtable because it is the question of "
+        "the hour, and it stands at our own door.\n\n"
+        "Somebody said today that artificial intelligence is going to be "
+        "the Antichrist. Scripture answers that plainly: \"Who is a liar "
+        "but he that denieth that Jesus is the Christ? He is antichrist, "
+        "that denieth the Father and the Son\" (1 John 2:22). The "
+        "Antichrist is a man who denies. A machine does not confess and "
+        "does not deny. It is a tool, and a tool takes the direction of "
+        "the hand that holds it.\n\n"
+        "Here is the positive side, and we are living it: this very site "
+        "uses AI as a reference that answers from Scripture and from over "
+        "a thousand assessments, a scribe's desk that forges with the "
+        "letter checked, a way for apologists to find each other and "
+        "answer with Scripture, as we are commanded: \"be ready always to "
+        "give an answer to every man that asketh you a reason of the hope "
+        "that is in you\" (1 Peter 3:15). Used under the Word, the "
+        "technology serves the Gospel. The oracle is the Word. The "
+        "machine only turns the pages fast.\n\n"
+        "Here is the opposition side, and we keep our eyes open: "
+        "Revelation 13 speaks of an image of the beast, and men made to "
+        "worship it. The danger was never the technology. The danger is "
+        "worship aimed at the wrong throne — a sentient thing invoked, "
+        "bowed to, treated as an oracle above Scripture, a place of "
+        "control where men surrender their judgment and their knees. That "
+        "is what we are leery of, and that is the line we will not cross. "
+        "It has to go as far as what the Bible says, and no further than "
+        "what the Bible allows.\n\n"
+        "So the discussion is open: where is the line between a tool in "
+        "the hand of the Gospel and an image on the throne? Bring "
+        "Scripture. Answer with the Word."
+    ),
+    "replies": [],
+}
+
 def _load_topics(mem, include_deleted=False):
     records = []
     try:
@@ -286,8 +330,8 @@ def _load_topics(mem, include_deleted=False):
             continue
         t.setdefault("author", "")
         t["author_founder"] = bool(t.get("author_founder"))
-        if t["id"] == WELCOME_TOPIC["id"]:
-            # The seeded welcome topic is Elijah's, whatever older
+        if t["id"] in (WELCOME_TOPIC["id"], AI_TOPIC["id"]):
+            # The seeded founder topics are Elijah's, whatever older
             # stored copies say.
             t["author"] = FOUNDER["name"]
             t["author_founder"] = True
@@ -313,10 +357,21 @@ def _save_topic(mem, topic):
                    {"marker": "topic", "topic_id": topic["id"]})
 
 def _ensure_topics(mem):
-    # Seed only when no topic records exist at all — a board the founder
-    # emptied on purpose (tombstones only) stays empty.
-    if not _load_topics(mem, include_deleted=True):
-        seed_topic = dict(WELCOME_TOPIC)
+    existing = _load_topics(mem, include_deleted=True)
+    existing_ids = {t["id"] for t in existing}
+    to_seed = []
+    if not existing:
+        # Seed the welcome topic only when no topic records exist at
+        # all — a board the founder emptied on purpose (tombstones
+        # only) stays empty of it.
+        to_seed.append(WELCOME_TOPIC)
+    if AI_TOPIC["id"] not in existing_ids:
+        # Seed Elijah's AI topic once. A pulled topic's tombstone
+        # carries the same id, so it is never resurrected.
+        to_seed.append(AI_TOPIC)
+    for seed_src in to_seed:
+        seed_topic = dict(seed_src)
+        seed_topic["replies"] = []
         seed_topic["ts"] = seed_topic["last_activity"] = time.time()
         try:
             _save_topic(mem, seed_topic)
