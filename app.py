@@ -14,7 +14,7 @@ from seed import seed
 # (Meko when MEKO_API_KEY is set), so profiles survive Render redeploys.
 # Passwords are stored only as salted PBKDF2 hashes, never plaintext,
 # and member records are never exposed through /api/state or /api/members.
-FOUNDER = {"name": "Elijah Rain", "office": "Prophet",
+FOUNDER = {"name": "Elijah", "office": "Prophet",
            "location": "Denver, Colorado",
            "bio": "Street preaching and doctrine assessments. Tower Index founder. "
                   "Debating sacred-name, Hebrew Israelite, and counter-missionary rhetoric.",
@@ -206,7 +206,7 @@ def _author_picture(pics, name, founder):
 WELCOME_TOPIC = {
     "id": "welcome-to-the-roundtable",
     "title": "Welcome to the Roundtable",
-    "author": "Elijah Rain",
+    "author": "Elijah",
     "author_founder": True,
     "body": "Welcome to the Apologetics Roundtable — the community meeting "
             "center. Bring a topic, join a discussion, and answer with "
@@ -270,8 +270,15 @@ def _ensure_topics(mem):
             pass
     return _load_topics(mem)
 
+def _display_author(name, founder):
+    # Founder display identity is simply "Elijah" — map older stored
+    # founder posts ("Elijah Rain") at read time.
+    return FOUNDER["name"] if founder else name
+
 def _topic_summary(t, pics=None):
-    out = {"id": t["id"], "title": t["title"], "author": t["author"],
+    out = {"id": t["id"], "title": t["title"],
+           "author": _display_author(t["author"],
+                                     bool(t.get("author_founder"))),
            "author_founder": bool(t.get("author_founder")),
            "reply_count": len(t["replies"]), "ts": t["ts"],
            "last_activity": t["last_activity"]}
@@ -287,7 +294,8 @@ def _topic_full(t, pics=None):
     for r in t["replies"]:
         if not isinstance(r, dict):
             continue
-        row = {"author": r.get("author", ""),
+        row = {"author": _display_author(r.get("author", ""),
+                                         bool(r.get("founder"))),
                "founder": bool(r.get("founder")),
                "body": r.get("body", ""),
                "ts": float(r.get("ts") or 0)}
@@ -463,6 +471,9 @@ class Handler(BaseHTTPRequestHandler):
             if not name or not email or not password:
                 return self._json({"ok": False,
                     "error": "Name, email, and password are all needed to join."})
+            if " ".join(name.split()).casefold() == "elijah":
+                return self._json({"ok": False,
+                    "error": "That name is taken. Use your first and last name, or a nickname."})
             if not EMAIL_RE.match(email):
                 return self._json({"ok": False,
                     "error": "That email does not look right. Check it and try again."})
