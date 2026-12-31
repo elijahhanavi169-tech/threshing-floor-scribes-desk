@@ -73,6 +73,59 @@ def _verify_member(mem, email, password):
             return None
     return None
 
+# ---- Founder door ----
+# Elijah's own way in. The founder email comes from the FOUNDER_EMAIL
+# environment variable (default below); the founder password is set once
+# through /api/founder/setup and stored only as a salted PBKDF2 hash in
+# the same external store, under kind "founder". It is never logged,
+# never returned, and founder records are filtered out of /api/state.
+def _founder_email():
+    return (os.environ.get("FOUNDER_EMAIL")
+            or "elijahhanavi169@gmail.com").strip().lower()
+
+def _load_founder(mem):
+    records = []
+    try:
+        records = mem.search("founder", kind="founder", limit=50)
+    except Exception:
+        records = []
+    if not records:
+        try:
+            records = [r for r in mem.all_memories()
+                       if r.get("kind") == "founder"]
+        except Exception:
+            records = []
+    founder = None
+    for r in records:
+        try:
+            f = json.loads(r["text"])
+        except Exception:
+            continue
+        if isinstance(f, dict) and f.get("email") and f.get("hash"):
+            founder = f
+    return founder
+
+def _verify_founder(mem, email, password):
+    """True when email is the founder email and the password matches."""
+    email = str(email or "").strip().lower()
+    password = str(password or "")
+    if not email or not password or email != _founder_email():
+        return False
+    f = _load_founder(mem)
+    if not f or f.get("email", "").lower() != email:
+        return False
+    _, digest = _hash_password(password, f.get("salt", ""))
+    return hmac.compare_digest(digest, f.get("hash", ""))
+
+def _verify_poster(mem, email, password):
+    """Return {name, founder} for a valid founder or member, else None."""
+    if _verify_founder(mem, email, password):
+        return {"name": FOUNDER["name"], "founder": True}
+    member = _verify_member(mem, email, password)
+    if member is not None:
+        return {"name": member.get("name", ""), "founder": False}
+    return None
+
 # ---- Apologetics Roundtable ----
 # Topics (with replies embedded) live in the same external memory store
 # as members and visits, under kind "topic". Each create/reply writes a
@@ -83,6 +136,7 @@ WELCOME_TOPIC = {
     "id": "welcome-to-the-roundtable",
     "title": "Welcome to the Roundtable",
     "author": "Elijah Rain",
+    "author_founder": True,
     "body": "Welcome to the Apologetics Roundtable — the community meeting "
             "center. Bring a topic, join a discussion, and answer with "
             "Scripture. Whoever wants to defend the faith, we defend the "
@@ -91,7 +145,7 @@ WELCOME_TOPIC = {
     "replies": [],
 }
 
-def _load_topics(mem):
+def _load_topics(mem, include_deleted=False):
     records = []
     try:
         records = mem.search("topic", kind="topic", limit=500)
@@ -111,6 +165,8 @@ def _load_topics(mem):
         if not isinstance(t, dict) or not t.get("id") or not t.get("title"):
             continue
         t.setdefault("author", "")
+        t["author_founder"] = bool(t.get("author_founder"))
+        t["deleted"] = bool(t.get("deleted"))
         t.setdefault("body", "")
         if not isinstance(t.get("replies"), list):
             t["replies"] = []
@@ -121,6 +177,10 @@ def _load_topics(mem):
             by_id[t["id"]] = t
     topics = sorted(by_id.values(),
                     key=lambda t: t["last_activity"], reverse=True)
+    if not include_deleted:
+        # A pulled topic leaves a tombstone record (deleted=True, newest
+        # activity wins) so it stays off the board across redeploys.
+        topics = [t for t in topics if not t["deleted"]]
     return topics
 
 def _save_topic(mem, topic):
@@ -128,19 +188,20 @@ def _save_topic(mem, topic):
                    {"marker": "topic", "topic_id": topic["id"]})
 
 def _ensure_topics(mem):
-    topics = _load_topics(mem)
-    if not topics:
+    # Seed only when no topic records exist at all — a board the founder
+    # emptied on purpose (tombstones only) stays empty.
+    if not _load_topics(mem, include_deleted=True):
         seed_topic = dict(WELCOME_TOPIC)
         seed_topic["ts"] = seed_topic["last_activity"] = time.time()
         try:
             _save_topic(mem, seed_topic)
         except Exception:
             pass
-        topics = [seed_topic]
-    return topics
+    return _load_topics(mem)
 
 def _topic_summary(t):
     return {"id": t["id"], "title": t["title"], "author": t["author"],
+            "author_founder": bool(t.get("author_founder")),
             "reply_count": len(t["replies"]), "ts": t["ts"],
             "last_activity": t["last_activity"]}
 
@@ -148,6 +209,7 @@ def _topic_full(t):
     out = _topic_summary(t)
     out["body"] = t["body"]
     out["replies"] = [{"author": r.get("author", ""),
+                       "founder": bool(r.get("founder")),
                        "body": r.get("body", ""),
                        "ts": float(r.get("ts") or 0)}
                       for r in t["replies"] if isinstance(r, dict)]
@@ -196,10 +258,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods",
+                         "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers",
+                         "Content-Type, X-Founder-Email, X-Founder-Password")
         self.end_headers()
+    def _founder_headers_ok(self, mem):
+        return _verify_founder(mem, self.headers.get("X-Founder-Email"),
+                               self.headers.get("X-Founder-Password"))
     def do_GET(self):
+        if urlparse(self.path).path == "/api/founder/status":
+            mem, backend = open_memory()
+            return self._json({"ok": True,
+                               "setup_needed": _load_founder(mem) is None})
+        if urlparse(self.path).path == "/api/founder/members":
+            mem, backend = open_memory()
+            if not self._founder_headers_ok(mem):
+                return self._json({"ok": False,
+                    "error": "Founder sign-in is needed for the inside view."})
+            members = []
+            for m in _load_members(mem):
+                row = _public_member(m)
+                row["email"] = m.get("email", "")
+                row["ts"] = float(m.get("ts") or 0)
+                members.append(row)
+            members.sort(key=lambda m: m["ts"], reverse=True)
+            return self._json({"ok": True, "members": members})
         if urlparse(self.path).path == "/api/members":
             q = (parse_qs(urlparse(self.path).query).get("q", [""])[0] or "").lower()
             mem, backend = open_memory()
@@ -228,7 +312,7 @@ class Handler(BaseHTTPRequestHandler):
             mem, backend = open_memory(); seed(mem)
             return self._json({"backend": backend,
                                "memories": [m for m in mem.all_memories()
-                                            if m.get("kind") not in ("visit", "member", "topic")],
+                                            if m.get("kind") not in ("visit", "member", "topic", "founder")],
                                "traces": mem.traces()})
         if self.path == "/api/visits":
             mem, backend = open_memory()
@@ -257,6 +341,34 @@ class Handler(BaseHTTPRequestHandler):
         self._send(HTML, "text/html; charset=utf-8")
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or b"{}")
+        if self.path == "/api/founder/setup":
+            email = str(data.get("email", "")).strip().lower()[:160]
+            password = str(data.get("password", ""))
+            if email != _founder_email():
+                return self._json({"ok": False,
+                    "error": "Founder setup is not available for that email."})
+            if len(password) < 8:
+                return self._json({"ok": False,
+                    "error": "Password needs at least 8 characters."})
+            mem, backend = open_memory()
+            if _load_founder(mem) is not None:
+                return self._json({"ok": False,
+                    "error": "The founder password is already set. Sign in instead."})
+            salt, digest = _hash_password(password)
+            mem.add_memory("founder",
+                           json.dumps({"email": email, "salt": salt,
+                                       "hash": digest, "ts": time.time()}),
+                           {"marker": "founder"})
+            return self._json({"ok": True, "founder": True,
+                               "member": dict(FOUNDER)})
+        if self.path == "/api/founder/signin":
+            mem, backend = open_memory()
+            if _verify_founder(mem, data.get("email"),
+                               data.get("password")):
+                return self._json({"ok": True, "founder": True,
+                                   "member": dict(FOUNDER)})
+            return self._json({"ok": False,
+                "error": "Email or password did not match. Try again."})
         if self.path == "/api/signup":
             name = str(data.get("name", "")).strip()[:80]
             email = str(data.get("email", "")).strip().lower()[:160]
@@ -270,6 +382,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(password) < 8:
                 return self._json({"ok": False,
                     "error": "Password needs at least 8 characters."})
+            if email == _founder_email():
+                return self._json({"ok": False,
+                    "error": "That is the founder email. Use the Founder sign-in at the foot of the page."})
             mem, backend = open_memory()
             if any(m["email"].lower() == email for m in _load_members(mem)):
                 return self._json({"ok": False,
@@ -307,14 +422,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": False,
                     "error": "A topic needs a title and an opening post."})
             mem, backend = open_memory()
-            member = _verify_member(mem, data.get("email"),
+            poster = _verify_poster(mem, data.get("email"),
                                     data.get("password"))
-            if member is None:
+            if poster is None:
                 return self._json({"ok": False,
                     "error": "Sign in with your community profile to open a topic."})
             now = time.time()
             topic = {"id": secrets.token_hex(6), "title": title,
-                     "author": member.get("name", ""), "body": body,
+                     "author": poster["name"],
+                     "author_founder": poster["founder"], "body": body,
                      "replies": [], "ts": now, "last_activity": now}
             _save_topic(mem, topic)
             return self._json({"ok": True, "topic": _topic_full(topic)})
@@ -326,16 +442,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": False,
                     "error": "Write your answer first, then post it."})
             mem, backend = open_memory()
-            member = _verify_member(mem, data.get("email"),
+            poster = _verify_poster(mem, data.get("email"),
                                     data.get("password"))
-            if member is None:
+            if poster is None:
                 return self._json({"ok": False,
                     "error": "Sign in with your community profile to reply."})
             for t in _ensure_topics(mem):
                 if t["id"] == m_reply.group(1):
                     now = time.time()
                     t["replies"].append(
-                        {"author": member.get("name", ""), "body": body,
+                        {"author": poster["name"],
+                         "founder": poster["founder"], "body": body,
                          "ts": now})
                     t["last_activity"] = now
                     _save_topic(mem, t)
@@ -367,7 +484,28 @@ class Handler(BaseHTTPRequestHandler):
         MemoryKeeper(mem).record(author, post, draft, verdict)
         self._json({"backend": backend, "draft": draft, "verdict": verdict,
                     "recalled": len(history),
-                    "memories": [m for m in mem.all_memories() if m.get("kind") not in ("visit", "member", "topic")], "traces": mem.traces()})
+                    "memories": [m for m in mem.all_memories() if m.get("kind") not in ("visit", "member", "topic", "founder")], "traces": mem.traces()})
+    def do_DELETE(self):
+        m_topic = re.fullmatch(r"/api/topics/([A-Za-z0-9\-]+)",
+                               urlparse(self.path).path)
+        if not m_topic:
+            return self._json({"ok": False, "error": "Not found."})
+        mem, backend = open_memory()
+        if not self._founder_headers_ok(mem):
+            return self._json({"ok": False,
+                "error": "Only the founder can pull a topic."})
+        for t in _ensure_topics(mem):
+            if t["id"] == m_topic.group(1):
+                tomb = dict(t)
+                tomb["deleted"] = True
+                tomb["body"] = ""
+                tomb["replies"] = []
+                tomb["last_activity"] = max(time.time(),
+                                            t["last_activity"] + 0.001)
+                _save_topic(mem, tomb)
+                return self._json({"ok": True, "pulled": t["id"]})
+        return self._json({"ok": False,
+            "error": "That topic is not on the board."})
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
