@@ -88,8 +88,9 @@ pre{white-space:pre-wrap;font-size:.92rem;line-height:1.6;color:#e8e2d4}
 </div>
 
 <div class="panel oracle">
-<h2>Ask the Digital Oracle</h2>
-<p>The programmed preacher. Ask anything doctrinal — a hard passage, the five-fold ministry, something somebody put forth — and get a deep dive in Scripture.</p>
+<h2>Ask the Reference (the Digital Oracle)</h2>
+<p>(the programmed pastor) — reference for any questions. Ask anything doctrinal — a hard passage, the five-fold ministry, something somebody put forth — and get a deep dive in Scripture.</p>
+<div class="hint" style="margin-top:0;margin-bottom:14px">An AI reference answering from Scripture and the towers — the oracle is the Word; this only turns the pages fast.</div>
 <div class="askrow">
 <input id="question" placeholder="Ask your question...">
 <button class="mic" onclick="listen()" title="Speak">🎙</button>
@@ -211,8 +212,8 @@ async function ask(){
   const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({question:question.value,office:office.value||null})});
   const d=await r.json();
-  a.textContent=d.answer||'The oracle is silent just now. The Scriptures stand: "Thy word is truth" (John 17:17).';
- }catch(e){a.textContent='The oracle is unreachable just now. The Scriptures stand: "Thy word is truth" (John 17:17).';}
+  a.textContent=d.answer||'The reference is silent just now. The Scriptures stand: "Thy word is truth" (John 17:17).';
+ }catch(e){a.textContent='The reference is unreachable just now. The Scriptures stand: "Thy word is truth" (John 17:17).';}
 }
 function listen(){
  const a=document.getElementById('answer');
